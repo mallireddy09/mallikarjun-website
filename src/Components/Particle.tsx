@@ -29,7 +29,7 @@ function getParticleOptions(theme: Theme, prefersReduced: boolean): NonNullable<
   };
 }
 
-function Particle({ theme }: ThemeProps) {
+export default function Particle({ theme }: ThemeProps) {
   const [prefersReduced, setPrefersReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -40,4 +40,3 @@ function Particle({ theme }: ThemeProps) {
   const options = useMemo(() => getParticleOptions(theme, prefersReduced), [theme, prefersReduced]);
   return <ParticlesProvider init={loadSlim}><Particles id="tsparticles" options={options} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></ParticlesProvider>;
 }
-export default Particle;

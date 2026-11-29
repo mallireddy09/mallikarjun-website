@@ -9,11 +9,11 @@ import MenuIcon from "@mui/icons-material/Menu";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import CloseIcon from "@mui/icons-material/Close";
 import Particle from "./Components/Particle";
-import Sidebar from "./Components/SideBar";
+import Navigation from "./Components/Navigation";
 import PortfolioPage from "./Pages/PortfolioPage";
 import { DESKTOP_QUERY } from "./styles/media";
 
-function App() {
+export default function App() {
   const [theme, setTheme] = useState<Theme>("dark-theme");
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
   const [navToggle, setNavToggle] = useState(isDesktop);
@@ -29,13 +29,9 @@ function App() {
     let previousScroll = window.scrollY;
     const onScroll = () => {
       const currentScroll = Math.max(0, window.scrollY);
-      if (currentScroll <= 64) {
-        setControlsHidden(false);
-      } else if (Math.abs(currentScroll - previousScroll) < 8) {
-        return;
-      } else {
-        setControlsHidden(currentScroll > previousScroll);
-      }
+      if (currentScroll <= 64) setControlsHidden(false);
+      else if (Math.abs(currentScroll - previousScroll) < 8) return;
+      else setControlsHidden(currentScroll > previousScroll);
       previousScroll = currentScroll;
     };
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -44,18 +40,12 @@ function App() {
 
   useEffect(() => {
     const media = window.matchMedia(DESKTOP_QUERY);
-    const onChange = ({ matches }: MediaQueryListEvent) => {
-      setIsDesktop(matches);
-      setNavToggle(matches);
-    };
+    const onChange = ({ matches }: MediaQueryListEvent) => { setIsDesktop(matches); setNavToggle(matches); };
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => {
-    document.documentElement.className = theme;
-  }, [theme]);
-
+  useEffect(() => { document.documentElement.className = theme; }, [theme]);
   useEffect(() => {
     document.body.classList.toggle("nav-open", isOverlayOpen);
     return () => document.body.classList.remove("nav-open");
@@ -63,21 +53,14 @@ function App() {
 
   useEffect(() => {
     if (!navToggle) return undefined;
-    const menuItems = [
-      ...document.querySelectorAll<HTMLAnchorElement>("#site-sidebar a[href]"),
-      menuButtonRef.current,
-    ].filter((item): item is HTMLAnchorElement | HTMLButtonElement => item !== null);
+    const menuItems = [...document.querySelectorAll<HTMLAnchorElement>("#site-sidebar a[href]"), menuButtonRef.current]
+      .filter((item): item is HTMLAnchorElement | HTMLButtonElement => item !== null);
     if (isOverlayOpen) menuItems[0]?.focus({ preventScroll: true });
-
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        closeNav();
-      }
+      if (event.key === "Escape") closeNav();
       if (event.key === "Tab" && isOverlayOpen) {
-        const index = menuItems.findIndex((item) => item === document.activeElement);
-        const next = index < 0
-          ? (event.shiftKey ? menuItems.length - 1 : 0)
-          : (index + (event.shiftKey ? -1 : 1) + menuItems.length) % menuItems.length;
+        const index = menuItems.findIndex(item => item === document.activeElement);
+        const next = index < 0 ? (event.shiftKey ? menuItems.length - 1 : 0) : (index + (event.shiftKey ? -1 : 1) + menuItems.length) % menuItems.length;
         event.preventDefault();
         menuItems[next]?.focus({ preventScroll: true });
       }
@@ -86,109 +69,47 @@ function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [navToggle, isOverlayOpen, closeNav]);
 
-  const themeToggler = () => {
-    setTheme((prev) =>
-      prev === "light-theme" ? "dark-theme" : "light-theme"
-    );
-  };
-
   return (
     <div className="App">
       <SiteNetworkStyled aria-hidden="true"><Particle theme={theme} /></SiteNetworkStyled>
-      <Sidebar navToggle={navToggle} onClose={isDesktop ? undefined : closeNav} />
-
-      {isOverlayOpen && (
-        <div
-          className="nav-overlay"
-          onClick={closeNav}
-          onKeyDown={(e) => e.key === "Enter" && closeNav()}
-          role="button"
-          tabIndex={0}
-          aria-label="Close navigation"
-        />
-      )}
-
+      <SidebarStyled id="site-sidebar" className={navToggle ? "nav-toggle" : ""} aria-hidden={!navToggle} inert={!navToggle}>
+        <Navigation onClose={isDesktop ? undefined : closeNav} isOpen={navToggle} />
+      </SidebarStyled>
+      {isOverlayOpen && <div className="nav-overlay" onClick={closeNav} onKeyDown={e => e.key === "Enter" && closeNav()} role="button" tabIndex={0} aria-label="Close navigation" />}
       <div className={`site-controls${controlsHidden && !isOverlayOpen ? " is-hidden" : ""}`}>
-        <button
-          className="theme-toggle-btn"
-          onClick={themeToggler}
-          aria-label="Toggle theme"
-        >
+        <button className="theme-toggle-btn" onClick={() => setTheme(p => p === "light-theme" ? "dark-theme" : "light-theme")} aria-label="Toggle theme">
           {theme === "dark-theme" ? <LightModeIcon /> : <DarkModeIcon />}
         </button>
-
         <div className="ham-burger-menu">
-          <IconButton
-            ref={menuButtonRef}
-            onClick={() => navToggle ? closeNav() : setNavToggle(true)}
-            aria-label={navToggle ? "Close menu" : "Open menu"}
-            aria-expanded={navToggle}
-            aria-controls="site-sidebar"
-          >
+          <IconButton ref={menuButtonRef} onClick={() => navToggle ? closeNav() : setNavToggle(true)} aria-label={navToggle ? "Close menu" : "Open menu"} aria-expanded={navToggle} aria-controls="site-sidebar">
             {navToggle ? <CloseIcon className="mobile-menu-icon" /> : <MenuIcon className="mobile-menu-icon" />}
             <MoreVertIcon className="desktop-menu-icon" />
           </IconButton>
         </div>
       </div>
-
       <MainContentStyled $sidebarOpen={isDesktop && navToggle}>
-        <div className="lines" aria-hidden="true">
-          <div className="line-1"></div>
-          <div className="line-2"></div>
-          <div className="line-3"></div>
-          <div className="line-4"></div>
-        </div>
-
-        <Routes>
-          <Route path="/*" element={<PortfolioPage />} />
-        </Routes>
+        <div className="lines" aria-hidden="true"><div className="line-1" /><div className="line-2" /><div className="line-3" /><div className="line-4" /></div>
+        <Routes><Route path="/*" element={<PortfolioPage />} /></Routes>
       </MainContentStyled>
     </div>
   );
 }
 
-const SiteNetworkStyled = styled.div`
-  position: fixed;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
+const SiteNetworkStyled = styled.div`position: fixed; inset: 0; z-index: 2; pointer-events: none;`;
+const SidebarStyled = styled.div`
+  width: min(var(--sidebar-width), 85vw); position: fixed; top: 0; left: 0; height: 100vh; height: 100dvh;
+  background-color: var(--sidebar-dark-color); overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch;
+  transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); z-index: 20; border-right: 1px solid var(--border-color);
+  padding-bottom: var(--safe-bottom); transform: translateX(-100%); box-shadow: 4px 0 24px rgba(0, 0, 0, 0.3);
+  &::-webkit-scrollbar { width: 4px; }
+  &::-webkit-scrollbar-thumb { background-color: var(--border-color); border-radius: 10px; }
 `;
-
 const MainContentStyled = styled.main<{ $sidebarOpen: boolean }>`
-  position: relative;
-  margin-left: ${({ $sidebarOpen }) => $sidebarOpen ? "var(--sidebar-width)" : "0"};
-  min-height: 100vh;
-  min-height: 100dvh;
-  width: ${({ $sidebarOpen }) => $sidebarOpen ? "calc(100% - var(--sidebar-width))" : "100%"};
-  max-width: 100%;
-  overflow-x: clip;
-  transition: margin-left 0.4s ease, width 0.4s ease;
-
+  position: relative; margin-left: ${({ $sidebarOpen }) => $sidebarOpen ? "var(--sidebar-width)" : "0"};
+  min-height: 100vh; min-height: 100dvh; width: ${({ $sidebarOpen }) => $sidebarOpen ? "calc(100% - var(--sidebar-width))" : "100%"};
+  max-width: 100%; overflow-x: clip; transition: margin-left 0.4s ease, width 0.4s ease;
   .lines {
-    position: absolute;
-    min-height: 100%;
-    width: 100%;
-    display: flex;
-    justify-content: space-evenly;
-    opacity: 0.25;
-    z-index: -1;
-    pointer-events: none;
-    .line-1,
-    .line-2,
-    .line-3,
-    .line-4 {
-      width: 1px;
-      min-height: 100vh;
-      min-height: 100dvh;
-      background: linear-gradient(
-        to bottom,
-        transparent 0%,
-        var(--border-color) 15%,
-        var(--border-color) 85%,
-        transparent 100%
-      );
-    }
+    position: absolute; min-height: 100%; width: 100%; display: flex; justify-content: space-evenly; opacity: 0.25; z-index: -1; pointer-events: none;
+    .line-1, .line-2, .line-3, .line-4 { width: 1px; min-height: 100vh; min-height: 100dvh; background: linear-gradient(to bottom, transparent 0%, var(--border-color) 15%, var(--border-color) 85%, transparent 100%); }
   }
 `;
-
-export default App;

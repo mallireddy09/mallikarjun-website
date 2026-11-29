@@ -6,75 +6,38 @@ export default function PipelineExample({ example }: { example: Example }) {
   let content: ReactNode;
   switch (example.kind) {
     case "event":
-      content = <>
-        <div className="activity-row"><span className="activity-dot" aria-hidden="true" /><div><strong>{example.action}</strong><small>{example.time}</small></div><span className="sample-badge">Event</span></div>
-        <pre tabIndex={0}><code>{example.payload}</code></pre>
-      </>;
+      content = <><div className="activity-row"><span className="activity-dot" aria-hidden="true" /><div><strong>{example.action}</strong><small>{example.time}</small></div><span className="sample-badge">Event</span></div><pre tabIndex={0}><code>{example.payload}</code></pre></>;
       break;
     case "api":
-      content = <>
-        <div className="mini-heading">Request</div>
-        <div className="request-line"><span className="sample-badge">{example.method}</span><code>{example.endpoint}</code></div>
-        <div className="mini-heading response-heading">Response <span className="success-badge">{example.status}</span></div>
-        <pre tabIndex={0}><code>{example.response}</code></pre>
-      </>;
+      content = <><div className="mini-heading">Request</div><div className="request-line"><span className="sample-badge">{example.method}</span><code>{example.endpoint}</code></div><div className="mini-heading response-heading">Response <span className="success-badge">{example.status}</span></div><pre tabIndex={0}><code>{example.response}</code></pre></>;
       break;
     case "table":
-      content = <>
-        <div className="mini-heading">Table: <code>{example.name}</code></div>
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Customer records"><table><caption className="visually-hidden">Customer database records</caption><thead><tr>{example.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead><tbody>{example.rows.map(row => <tr key={row[0]}>{row.map((value, index) => <td key={index}>{value}</td>)}</tr>)}</tbody></table></div>
-        <pre tabIndex={0}><code>{example.query}</code></pre>
-      </>;
+      content = <><div className="mini-heading">Table: <code>{example.name}</code></div><div className="table-scroll" tabIndex={0} role="region" aria-label="Customer records"><table><caption className="visually-hidden">Customer database records</caption><thead><tr>{example.columns.map(c => <th key={c} scope="col">{c}</th>)}</tr></thead><tbody>{example.rows.map(r => <tr key={r[0]}>{r.map((v, i) => <td key={i}>{v}</td>)}</tr>)}</tbody></table></div><pre tabIndex={0}><code>{example.query}</code></pre></>;
       break;
     case "ingestion":
-      content = <div className="ingestion-example">
-        <div className="source-list">{example.sources.map(source => <span key={source}>{source}</span>)}</div>
-        <div className="flow-arrow" aria-hidden="true">↓</div>
-        <div className="landing-zone"><strong>{example.destination}</strong><code>{example.path}</code><span className="success-badge">{example.status}</span></div>
-        <p className="sample-note">{example.note}</p>
-      </div>;
+      content = <div className="ingestion-example"><div className="source-list">{example.sources.map(s => <span key={s}>{s}</span>)}</div><div className="flow-arrow" aria-hidden="true">↓</div><div className="landing-zone"><strong>{example.destination}</strong><code>{example.path}</code><span className="success-badge">{example.status}</span></div><p className="sample-note">{example.note}</p></div>;
       break;
     case "processing":
-      content = <>
-        <div className="comparison-grid">{[{ label: "Before", fields: example.before }, { label: "After", fields: example.after }].map(({ label, fields }) => <div className="record-card" key={label}><div className="mini-heading">{label}</div><dl>{fields.map(([key, value]) => <div key={key}><dt>{key}</dt><dd><code>{value}</code></dd></div>)}</dl></div>)}</div>
-        <ul className="transform-steps">{example.steps.map(step => <li key={step}>{step}</li>)}</ul>
-      </>;
+      content = <><div className="comparison-grid">{[{ label: "Before", fields: example.before }, { label: "After", fields: example.after }].map(({ label, fields }) => <div className="record-card" key={label}><div className="mini-heading">{label}</div><dl>{fields.map(([k, v]) => <div key={k}><dt>{k}</dt><dd><code>{v}</code></dd></div>)}</dl></div>)}</div><ul className="transform-steps">{example.steps.map(s => <li key={s}>{s}</li>)}</ul></>;
       break;
     case "quality":
-      content = <div className="quality-example">
-        <div className="dataset-heading"><code>{example.dataset}</code><span className="success-badge">Ready to use</span></div>
-        <div className="dataset-meta"><span>{example.records}</span><span>{example.freshness}</span></div>
-        <div className="mini-heading">Quality checks</div>
-        <ul className="quality-checks">{example.checks.map(check => <li key={check}><span aria-hidden="true">✓</span>{check}</li>)}</ul>
-        <p className="sample-note">{example.owner}</p>
-      </div>;
+      content = <div className="quality-example"><div className="dataset-heading"><code>{example.dataset}</code><span className="success-badge">Ready to use</span></div><div className="dataset-meta"><span>{example.records}</span><span>{example.freshness}</span></div><div className="mini-heading">Quality checks</div><ul className="quality-checks">{example.checks.map(c => <li key={c}><span aria-hidden="true">✓</span>{c}</li>)}</ul><p className="sample-note">{example.owner}</p></div>;
       break;
     case "analytics": {
-      const maximum = Math.max(...example.series.map(point => point.value));
-      content = <div className="dashboard-example">
-        <div className="dashboard-heading"><strong>{example.title}</strong><span>{example.period}</span></div>
-        <dl className="metric-grid">{example.metrics.map(metric => <div key={metric.label}><dt>{metric.label}</dt><dd>{metric.value}</dd></div>)}</dl>
-        <div className="mini-heading">Orders by day</div>
-        <div role="img" aria-label={`Orders by day: ${example.series.map(point => `${point.day} ${point.value}`).join(", ")}`} className="mini-chart"><div className="chart-columns" aria-hidden="true">{example.series.map(point => <div className="chart-column" key={point.day}><div className="bar-track"><span className="chart-bar" style={{ height: `${point.value / maximum * 100}%` }} title={`${point.day}: ${point.value} orders`} /></div><span>{point.day}</span></div>)}</div></div>
-        <p className="dashboard-insight">{example.insight}</p>
-      </div>;
+      const maximum = Math.max(1, ...example.series.map(p => p.value));
+      content = <div className="dashboard-example"><div className="dashboard-heading"><strong>{example.title}</strong><span>{example.period}</span></div><dl className="metric-grid">{example.metrics.map(m => <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl><div className="mini-heading">Orders by day</div><div role="img" aria-label={`Orders by day: ${example.series.map(p => `${p.day} ${p.value}`).join(", ")}`} className="mini-chart"><div className="chart-columns" aria-hidden="true">{example.series.map(p => <div className="chart-column" key={p.day}><div className="bar-track"><span className="chart-bar" style={{ height: `${(p.value / maximum) * 100}%` }} title={`${p.day}: ${p.value} orders`} /></div><span>{p.day}</span></div>)}</div></div><p className="dashboard-insight">{example.insight}</p></div>;
       break;
     }
     case "ai":
-      content = <>
-        <section className="ai-assistant" aria-label="AI assistant example"><div className="mini-heading">AI assistant <span className="sample-badge">Generate text</span></div><div className="chat-message user-message"><small>You</small><p>{example.prompt}</p></div><div className="chat-message assistant-message"><small>Assistant</small><p>{example.answer}</p></div></section>
-        <section className="prediction-example" aria-label="Machine learning prediction example"><div className="mini-heading">ML prediction</div><p className="learning-path">{example.learning}</p><div className="feature-list" aria-label="Model inputs">{example.features.map(feature => <span key={feature}>{feature}</span>)}</div><div className="prediction-result">{example.prediction}</div></section>
-      </>;
+      content = <><section className="ai-assistant" aria-label="AI assistant example"><div className="mini-heading">AI assistant <span className="sample-badge">Generate text</span></div><div className="chat-message user-message"><small>You</small><p>{example.prompt}</p></div><div className="chat-message assistant-message"><small>Assistant</small><p>{example.answer}</p></div></section><section className="prediction-example" aria-label="Machine learning prediction example"><div className="mini-heading">ML prediction</div><p className="learning-path">{example.learning}</p><div className="feature-list" aria-label="Model inputs">{example.features.map(f => <span key={f}>{f}</span>)}</div><div className="prediction-result">{example.prediction}</div></section></>;
       break;
   }
   return <ExampleStyled data-example-kind={example.kind}>{content}</ExampleStyled>;
 }
 
 const ExampleStyled = styled.div`
-  min-width: 0;
-  color: var(--white-color);
-  strong { font-weight: 700; }
-  small { display: block; font-size: 11px; color: var(--font-light-color); }
+  min-width: 0; color: var(--white-color);
+  strong { font-weight: 700; } small { display: block; font-size: 11px; color: var(--font-light-color); }
   .mini-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
   .sample-badge, .success-badge { display: inline-flex; align-items: center; border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 700; }
   .sample-badge { color: var(--primary-color); background: rgba(var(--primary-color-rgb), .12); }

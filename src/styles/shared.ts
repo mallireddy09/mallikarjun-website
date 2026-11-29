@@ -1,17 +1,25 @@
-import { css } from "styled-components";
+import styled, { css } from "styled-components";
+
+export const MainLayout = styled.div`
+  padding: 2.5rem 3rem 3rem; width: 100%; max-width: 100%; min-height: 100%; box-sizing: border-box;
+  @media screen and (max-width: 900px) { padding: 2rem 1.75rem 2.5rem; }
+  @media screen and (max-width: 768px) { padding: 2rem 1.25rem 2rem; }
+  @media screen and (max-width: 480px) { padding: 1.5rem 1rem 1.75rem; }
+`;
+
+export const InnerLayout = styled.div`
+  padding: 1.5rem 0 0.5rem; width: 100%; max-width: 100%;
+  @media screen and (max-width: 768px) { padding: 1.25rem 0 0.5rem; }
+  @media screen and (max-width: 480px) { padding: 1rem 0 0.25rem; }
+`;
 
 export const gradientText = css`
-  background: var(--gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+  background: var(--gradient-primary); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
 `;
 
 export const liquidGlassSurface = css`
   background: linear-gradient(135deg, rgba(var(--primary-color-rgb), .13), rgba(var(--primary-color-rgb), .035)), var(--glass-bg);
-  border: 1px solid rgba(var(--primary-color-rgb), .2);
-  box-shadow: inset 0 1px 0 rgba(224, 246, 255, .16);
-  backdrop-filter: blur(12px);
+  border: 1px solid rgba(var(--primary-color-rgb), .2); box-shadow: inset 0 1px 0 rgba(224, 246, 255, .16); backdrop-filter: blur(12px);
 `;
 
 export const liquidGlassSelected = css`
@@ -20,8 +28,7 @@ export const liquidGlassSelected = css`
   box-shadow: inset 0 1px 0 rgba(235, 250, 255, .5), inset 0 -1px 0 rgba(121, 190, 255, .15), 0 8px 24px rgba(38, 125, 246, .2);
   .light-theme & {
     background: linear-gradient(135deg, rgba(244, 253, 255, .96), rgba(177, 220, 255, .6), rgba(128, 185, 251, .4));
-    border-color: rgba(67, 139, 225, .45);
-    box-shadow: inset 0 1px 0 #fff, 0 8px 24px rgba(38, 125, 246, .14);
+    border-color: rgba(67, 139, 225, .45); box-shadow: inset 0 1px 0 #fff, 0 8px 24px rgba(38, 125, 246, .14);
   }
 `;
 

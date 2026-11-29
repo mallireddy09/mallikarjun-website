@@ -11,7 +11,7 @@ for (const theme of ["dark", "light"]) {
     const preview = page.locator('[data-preview="finance"]');
     await preview.scrollIntoViewIfNeeded();
     await expect(preview).toHaveAttribute("data-running", "true");
-    await page.clock.pauseAt(new Date(Date.now() + 100));
+    await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 250));
     const snapshot = () => preview.evaluate(node => {
       const number = (text: string | null | undefined) => Number(text?.replace(/[^0-9]/g, ""));
       const text = (selector: string) => node.querySelector(selector)?.textContent;
