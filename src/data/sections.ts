@@ -11,8 +11,9 @@ export const SECTIONS = [
 ] as const;
 
 export type SectionId = typeof SECTIONS[number]["id"];
+const VALID_SECTIONS = new Map<string, SectionId>(SECTIONS.map(s => [s.id, s.id]));
+VALID_SECTIONS.set("certification", "certifications");
 
 export function resolveSectionId(value: string): SectionId | undefined {
-  const id = value === "certification" ? "certifications" : value;
-  return SECTIONS.find((section) => section.id === id)?.id;
+  return VALID_SECTIONS.get(value);
 }

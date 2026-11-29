@@ -5,13 +5,8 @@ import { MemoryRouter, useLocation } from "react-router-dom";
 import PortfolioPage from "./PortfolioPage";
 
 vi.mock("./HomePage", () => ({ default: () => <div>Home</div> }));
-vi.mock("./AboutPage", () => ({ default: () => <div>About</div> }));
-vi.mock("./Skills", () => ({ default: () => <div>Skills</div> }));
-vi.mock("./ExperiencePage", () => ({ default: () => <div>Experience</div> }));
-vi.mock("./EducationPage", () => ({ default: () => <div>Education</div> }));
+vi.mock("../Components/Skills", () => ({ default: () => <div>Skills</div> }));
 vi.mock("./ProjectsPage", () => ({ default: () => <div>Projects</div> }));
-vi.mock("./BlogsPage", () => ({ default: () => <div>Blogs</div> }));
-vi.mock("./CertificationPage", () => ({ default: () => <div>Certifications</div> }));
 vi.mock("./ContactPage", () => ({ default: () => <div>Contact</div> }));
 
 const originalScroll = HTMLElement.prototype.scrollIntoView;

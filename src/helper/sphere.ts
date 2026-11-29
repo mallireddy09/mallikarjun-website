@@ -1,236 +1,145 @@
 export const initSkillSphere = () => {
-    const DOT_RADIUS = 64;
-    const SCALE = 1.1;
-    const MIN_SPEED = 0.0007;
-    const MOUSE_SPEED = 0.05;
+  const DOT_RADIUS = 64, SCALE = 1.1, MIN_SPEED = 0.0007, MOUSE_SPEED = 0.05;
+  const svgs = document.getElementById("svg-container");
+  const canvasElement = document.getElementById("myCanvas");
+  if (!svgs || !(canvasElement instanceof HTMLCanvasElement)) return () => {};
+  const canvas = canvasElement;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return () => {};
 
-    let svgs = document.getElementById("svg-container");
-    const canvasElement = document.getElementById("myCanvas");
-    if (!svgs || !(canvasElement instanceof HTMLCanvasElement)) {
-        return () => {};
+  const COLORS: string[][] = [];
+  const PATHS = [...svgs.children].map((svg, i) => {
+    const first = svg.children[0];
+    const root = first?.tagName === "g" ? first : svg;
+    const baseFill = first?.tagName === "g" ? (first.getAttribute("fill") ?? "#FFF") : "#FFF";
+    COLORS[i] = [...root.children].map(el => el.getAttribute("fill") ?? baseFill);
+    return [...root.children].map(el => new Path2D(el.getAttribute("d") ?? ""));
+  });
+
+  const SAMPLES = PATHS.length;
+  const PHI = Math.PI * (3 - Math.sqrt(5));
+  let width = 0, height = 0, perspective = 0, centerX = 0, centerY = 0, globeRadius = 0, scaleFactor = 0, alphaFactor = 0;
+  let rafId: number | null = null, slowDownTimer: number | undefined, disposed = false, mouseMoving = false;
+  let VX = MIN_SPEED, VY = MIN_SPEED, VZ = MIN_SPEED;
+  const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const rect = canvas.getBoundingClientRect();
+  let isInView = rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
+  const canAnimate = () => !disposed && isInView && !document.hidden && !motionPreference.matches;
+  const clearSlowDownTimer = () => { window.clearTimeout(slowDownTimer); slowDownTimer = undefined; };
+
+  function resizeCanvas() {
+    width = Math.max(1, Math.floor(canvas.clientWidth || canvas.offsetWidth));
+    height = Math.max(1, Math.floor(canvas.clientHeight || canvas.offsetHeight));
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.floor(width * dpr);
+    canvas.height = Math.floor(height * dpr);
+    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    perspective = width * (window.innerWidth > 768 ? 0.8 : 1.2);
+    centerX = width * 0.5;
+    centerY = height * 0.5;
+    globeRadius = Math.min(width, height) / 3.2;
+    scaleFactor = (SCALE * width) / 1920;
+    alphaFactor = (3 * globeRadius) / width;
+  }
+  resizeCanvas();
+
+  const dots = PATHS.map((paths, i) => {
+    const y = SAMPLES > 1 ? 1 - (i / (SAMPLES - 1)) * 2 : 0;
+    const radius = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = PHI * i;
+    return { colors: COLORS[i], paths, x: Math.cos(theta) * radius, y, z: Math.sin(theta) * radius, xProjected: 0, yProjected: 0, scaleProjected: 0 };
+  });
+
+  function drawFrame(animate: boolean) {
+    if (disposed) return;
+    ctx!.clearRect(0, 0, width, height);
+    dots.sort((a, b) => a.scaleProjected - b.scaleProjected);
+    const cx = Math.cos(VX), sx = Math.sin(VX), cy = Math.cos(VY), sy = Math.sin(VY), cz = Math.cos(VZ), sz = Math.sin(VZ);
+    for (const dot of dots) {
+      if (animate) {
+        const x1 = dot.x * cx - dot.y * sx, y1 = dot.x * sx + dot.y * cx;
+        const x2 = x1 * cy - dot.z * sy, z2 = x1 * sy + dot.z * cy;
+        dot.x = x2;
+        dot.y = y1 * cz - z2 * sz;
+        dot.z = y1 * sz + z2 * cz;
+      }
+      const sp = perspective / (perspective + dot.z * globeRadius);
+      const drawScale = sp * scaleFactor;
+      const offset = DOT_RADIUS * drawScale;
+      dot.scaleProjected = sp;
+      dot.xProjected = dot.x * globeRadius * sp + centerX - offset;
+      dot.yProjected = dot.y * globeRadius * sp + centerY - offset;
+      ctx!.save();
+      ctx!.globalAlpha = Math.abs(1 - dot.z * alphaFactor);
+      ctx!.beginPath();
+      ctx!.translate(dot.xProjected, dot.yProjected);
+      ctx!.scale(drawScale, drawScale);
+      for (let i = 0; i < dot.paths.length; i++) {
+        ctx!.fillStyle = dot.colors[i];
+        ctx!.fill(dot.paths[i]);
+      }
+      ctx!.restore();
     }
-    const canvas = canvasElement;
+  }
 
-    const COLORS: string[][] = Array.from({ length: svgs.children.length }, () => []);
-    let PATHS = [...svgs.children].map((svg, i) => {
-        if (svg.children[0].tagName === "g") {
-            svg = svg.children[0];
-            COLORS[i] = Array(svg.children.length);
-            COLORS[i][0] = svg.getAttribute("fill") ?? "#FFF";
-        } else {
-            COLORS[i] = Array(svg.children.length);
-        }
-        return [...svg.children].map((e, j) => {
-            let c = e.getAttribute("fill");
-            if (c !== null) {
-                COLORS[i][j] = c;
-            } else {
-                COLORS[i][j] = COLORS[i][0] ? COLORS[i][0] : "#FFF";
-            }
-            return new Path2D(e.getAttribute("d") ?? "");
-        });
-    });
+  function render() {
+    rafId = null;
+    if (!canAnimate()) return;
+    drawFrame(true);
+    rafId = window.requestAnimationFrame(render);
+  }
 
-    const SAMPLES = PATHS.length;
-    const context = canvas.getContext("2d");
-    if (!context) return () => {};
-    const ctx = context;
+  function pause() {
+    if (rafId !== null) window.cancelAnimationFrame(rafId);
+    rafId = null;
+    clearSlowDownTimer();
+    mouseMoving = false;
+    VY = (Math.sign(VY) || 1) * MIN_SPEED;
+    VZ = (Math.sign(VZ) || 1) * MIN_SPEED;
+  }
 
-    let width = 0;
-    let height = 0;
-    let PERSPECTIVE = 0;
-    let PROJECTION_CENTER_X = 0;
-    let PROJECTION_CENTER_Y = 0;
-    let GLOBE_RADIUS = 0;
-    let rafId: number | null = null;
-    let slowDownTimer: number | undefined;
-    let disposed = false;
-    const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const rect = canvas.getBoundingClientRect();
-    let isInView = rect.bottom > 0 && rect.top < window.innerHeight &&
-        rect.right > 0 && rect.left < window.innerWidth;
+  function syncAnimation() {
+    if (disposed) return;
+    if (canAnimate()) { if (rafId === null) render(); }
+    else { pause(); if (!document.hidden) drawFrame(false); }
+  }
 
-    const canAnimate = () => !disposed && isInView && !document.hidden && !motionPreference.matches;
+  function slowDownSpin() {
+    slowDownTimer = undefined;
+    if (mouseMoving || !canAnimate()) return;
+    VZ = Math.abs(VZ / 1.3) <= MIN_SPEED ? (Math.sign(VZ) || 1) * MIN_SPEED : VZ / 1.3;
+    VY = Math.abs(VY / 1.3) <= MIN_SPEED ? (Math.sign(VY) || 1) * MIN_SPEED : VY / 1.3;
+    if (Math.abs(VZ) <= MIN_SPEED && Math.abs(VY) <= MIN_SPEED) return;
+    slowDownTimer = window.setTimeout(slowDownSpin, 200);
+  }
 
-    function clearSlowDownTimer() {
-        window.clearTimeout(slowDownTimer);
-        slowDownTimer = undefined;
-    }
+  const onMouseMove = (e: MouseEvent) => {
+    if (!canAnimate()) return;
+    clearSlowDownTimer();
+    mouseMoving = true;
+    VY = (MOUSE_SPEED * (e.offsetX - centerX)) / width;
+    VZ = (MOUSE_SPEED * (e.offsetY - centerY)) / height;
+  };
+  const onMouseOut = () => { mouseMoving = false; clearSlowDownTimer(); slowDownSpin(); };
+  const onResize = () => { resizeCanvas(); drawFrame(false); };
+  const observer = new IntersectionObserver(([entry]) => { isInView = entry.isIntersecting; syncAnimation(); });
 
-    function resizeCanvas() {
-        // CSS controls display size; attributes must be numeric pixels for the buffer.
-        width = Math.max(1, Math.floor(canvas.clientWidth || canvas.offsetWidth));
-        height = Math.max(1, Math.floor(canvas.clientHeight || canvas.offsetHeight));
+  canvas.addEventListener("mousemove", onMouseMove);
+  canvas.addEventListener("mouseout", onMouseOut);
+  observer.observe(canvas);
+  window.addEventListener("resize", onResize);
+  document.addEventListener("visibilitychange", syncAnimation);
+  motionPreference.addEventListener("change", syncAnimation);
+  syncAnimation();
 
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.floor(width * dpr);
-        canvas.height = Math.floor(height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        PERSPECTIVE = width * (window.innerWidth > 768 ? 0.8 : 1.2);
-        PROJECTION_CENTER_X = width / 2;
-        PROJECTION_CENTER_Y = height / 2;
-        GLOBE_RADIUS = Math.min(width, height) / 3.2;
-    }
-
-    resizeCanvas();
-
-    let PHI = Math.PI * (3.0 - Math.sqrt(5.0));
-    let VX = MIN_SPEED;
-    let VY = MIN_SPEED;
-    let VZ = MIN_SPEED;
-    let mouse_x = 0;
-    let mouse_y = 0;
-    let mouse_moving = false;
-
-    const onMouseMove = (e: MouseEvent) => {
-        if (!canAnimate()) return;
-        clearSlowDownTimer();
-        mouse_moving = true;
-        mouse_x = e.offsetX - width / 2;
-        mouse_y = e.offsetY - height / 2;
-        VY = MOUSE_SPEED * mouse_x / width;
-        VZ = MOUSE_SPEED * mouse_y / height;
-    };
-    function slowDownSpin() {
-        slowDownTimer = undefined;
-        if (mouse_moving || !canAnimate()) return;
-        VZ /= 1.3;
-        VY /= 1.3;
-        if (Math.abs(VZ) <= MIN_SPEED) {
-            VZ = (Math.sign(VZ) || 1) * MIN_SPEED;
-        }
-        if (Math.abs(VY) <= MIN_SPEED) {
-            VY = (Math.sign(VY) || 1) * MIN_SPEED;
-        }
-        if (Math.abs(VZ) <= MIN_SPEED && Math.abs(VY) <= MIN_SPEED) return;
-        slowDownTimer = window.setTimeout(slowDownSpin, 200);
-    }
-
-    const onMouseOut = () => {
-        mouse_moving = false;
-        clearSlowDownTimer();
-        slowDownSpin();
-    };
-
-    canvas.addEventListener("mousemove", onMouseMove);
-    canvas.addEventListener("mouseout", onMouseOut);
-
-    class Dot {
-        colors: string[];
-        paths: Path2D[];
-        x: number;
-        y: number;
-        z: number;
-        theta: number;
-        xProjected: number;
-        yProjected: number;
-        scaleProjected: number;
-
-        constructor(i: number, paths: Path2D[]) {
-            this.colors = COLORS[i];
-            this.y = 1 - (i / (SAMPLES - 1)) * 2;
-            let radius = Math.sqrt(1 - this.y * this.y);
-            this.theta = PHI * i;
-            this.x = Math.cos(this.theta) * radius;
-            this.z = Math.sin(this.theta) * radius;
-            this.paths = paths;
-            this.xProjected = 0;
-            this.yProjected = 0;
-            this.scaleProjected = 0;
-        }
-        rotate() {
-            let x1 = this.x * Math.cos(VX) - this.y * Math.sin(VX);
-            let y1 = this.x * Math.sin(VX) + this.y * Math.cos(VX);
-            let x2 = x1 * Math.cos(VY) - this.z * Math.sin(VY);
-            let z2 = x1 * Math.sin(VY) + this.z * Math.cos(VY);
-            let y3 = y1 * Math.cos(VZ) - z2 * Math.sin(VZ);
-            let z3 = y1 * Math.sin(VZ) + z2 * Math.cos(VZ);
-            this.x = x2;
-            this.y = y3;
-            this.z = z3;
-        }
-        project(animate: boolean) {
-            if (animate) this.rotate();
-            this.scaleProjected = PERSPECTIVE / (PERSPECTIVE + this.z * GLOBE_RADIUS);
-            this.xProjected = (this.x * GLOBE_RADIUS * this.scaleProjected) + PROJECTION_CENTER_X - DOT_RADIUS * this.scaleProjected * SCALE * width / 1920;
-            this.yProjected = (this.y * GLOBE_RADIUS * this.scaleProjected) + PROJECTION_CENTER_Y - DOT_RADIUS * this.scaleProjected * SCALE * width / 1920;
-        }
-        draw(animate: boolean) {
-            this.project(animate);
-            ctx.save();
-            ctx.globalAlpha = Math.abs(1 - this.z * 3 * GLOBE_RADIUS / width);
-            ctx.beginPath();
-            ctx.translate(this.xProjected, this.yProjected);
-            ctx.scale(this.scaleProjected * SCALE * width / 1920, this.scaleProjected * SCALE * width / 1920);
-            this.paths.forEach((path, i) => {
-                ctx.fillStyle = this.colors[i];
-                ctx.fill(path);
-            });
-            ctx.restore();
-        }
-    }
-    const dots = PATHS.map((e, i) => new Dot(i, e));
-
-    function drawFrame(animate: boolean) {
-        if (disposed) return;
-        ctx.clearRect(0, 0, width, height);
-        dots.sort((dot1, dot2) => {
-            return dot1.scaleProjected - dot2.scaleProjected;
-        });
-        dots.forEach(dot => {
-            dot.draw(animate);
-        });
-    }
-
-    function render() {
-        rafId = null;
-        if (!canAnimate()) return;
-        drawFrame(true);
-        rafId = window.requestAnimationFrame(render);
-    }
-
-    function pause() {
-        if (rafId !== null) window.cancelAnimationFrame(rafId);
-        rafId = null;
-        clearSlowDownTimer();
-        mouse_moving = false;
-        VY = (Math.sign(VY) || 1) * MIN_SPEED;
-        VZ = (Math.sign(VZ) || 1) * MIN_SPEED;
-    }
-
-    function syncAnimation() {
-        if (disposed) return;
-        if (canAnimate()) {
-            if (rafId === null) render();
-        } else {
-            pause();
-            if (!document.hidden) drawFrame(false);
-        }
-    }
-
-    const onResize = () => {
-        resizeCanvas();
-        drawFrame(false);
-    };
-    const observer = new IntersectionObserver(([entry]) => {
-        isInView = entry.isIntersecting;
-        syncAnimation();
-    });
-    observer.observe(canvas);
-    window.addEventListener("resize", onResize);
-    document.addEventListener("visibilitychange", syncAnimation);
-    motionPreference.addEventListener("change", syncAnimation);
-    syncAnimation();
-
-    return () => {
-        disposed = true;
-        pause();
-        observer.disconnect();
-        window.removeEventListener("resize", onResize);
-        document.removeEventListener("visibilitychange", syncAnimation);
-        motionPreference.removeEventListener("change", syncAnimation);
-        canvas.removeEventListener("mousemove", onMouseMove);
-        canvas.removeEventListener("mouseout", onMouseOut);
-    };
+  return () => {
+    disposed = true;
+    pause();
+    observer.disconnect();
+    window.removeEventListener("resize", onResize);
+    document.removeEventListener("visibilitychange", syncAnimation);
+    motionPreference.removeEventListener("change", syncAnimation);
+    canvas.removeEventListener("mousemove", onMouseMove);
+    canvas.removeEventListener("mouseout", onMouseOut);
+  };
 };

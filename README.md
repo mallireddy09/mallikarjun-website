@@ -90,15 +90,15 @@ Old `/certification` and `#certification` links resolve to `#certifications`. Le
 
 | Location | Content |
 |----------|---------|
-| `src/data/profile.ts` | Name, summaries, roles, engineering principles, email, social links, and resume URL |
-| `src/data/experience.ts`, `src/data/companies.ts` | Work experience and company details |
-| `src/data/education.ts`, `src/data/skills.ts` | Education and skills |
-| `src/data/projects.ts`, `src/data/blogs.ts`, `src/data/certification.ts` | Projects, articles, and certifications |
+| `src/data/profile.ts` | Name, summaries, roles, engineering principles, company details, email, social links, and resume URL |
+| `src/data/experience.ts` | Work experience and education entries |
+| `src/data/skills.ts` | Categorized skills and official documentation links |
+| `src/data/projects.ts`, `src/data/certification.ts` | Projects, articles (`blogs`), and certifications |
 | `src/data/sections.ts` | Section order and navigation labels |
-| `src/data/projectDemo.ts` | Fixed finance snapshots, tab timing, bill calculations, pie percentages, and synchronized rocket telemetry |
+| `src/data/projectDemo.ts` | Precomputed finance snapshots, tab timing, bill calculations, pie percentages, and synchronized rocket telemetry |
 | `src/data/pipeline.ts` | Pipeline definitions and examples |
-| `src/Pages/` | Section components |
-| `src/Components/`, `src/styles/` | Shared components, layouts, and styling |
+| `src/Pages/`, `src/Components/`, `src/styles/` | Section views, interactive previews, layouts, and styling |
+| `src/property.test.tsx`, `docs/invariants-and-proofs.md` | Generative property tests for historical bug fixes and formal invariant proofs |
 | `public/brand-mr-squared.svg`, `public/*mr2*` | Shared MR² artwork, favicons, and app icons |
 
 React components and tests use `.tsx`; data, helpers, hooks, and styles use `.ts`. `tsconfig.json` enables strict checking, and `src/types/portfolio.ts` holds shared content and theme types.
@@ -139,10 +139,9 @@ The development and preview servers bind to loopback by default. Do not expose t
 ### Reusing existing code
 
 - Use `src/helper/navigation.ts` for section scrolling; sidebar links, home buttons, and deep links share this implementation.
-- Use `ExternalLink` for links that open in a new tab and `IconLinks` for lists of icon links.
-- Use `Title` with `animated` for section headings, `GalleryPage` for image/text galleries, and `ResumeTimeline` for work and education entries.
-- The project category `Button` is controlled by the selection in `ProjectsPage`.
-- Reuse `src/styles/shared.ts` for glass surfaces and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
+- Use `ExternalLink` for links that open in a new tab and `ProfileLinkPreview` for hero social/resume previews.
+- Use `Title` with `animated` for section headings, and `TimelineSection` / `GallerySection` in `src/Pages/PortfolioPage.tsx` for timeline and gallery sections.
+- Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout`, glass surfaces, and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
 - Reuse `PrimaryButton` for outline CTAs; use `showDownloadIcon` for the resume action.
 - Use `publicAsset()` from `src/helper/publicAsset.ts` for public image URLs, including SVG images and CSS backgrounds, so they work under the deployment base path.
 - The 3D artwork in `public/images/3d/` uses compressed WebP/JPEG images and transparent PNG cutouts where needed. Keep small icons at roughly 2–3 times their CSS dimensions; reserve larger assets for project illustrations. Timeline company logos load lazily.

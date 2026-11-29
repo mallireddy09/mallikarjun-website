@@ -1,14 +1,13 @@
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
 import { defineConfig } from "vitest/config";
-import packageMetadata from "./package.json";
+import packageMetadata from "./package.json" with { type: "json" };
 
 export default defineConfig({
   plugins: [react(), {
     name: "production-content-security-policy",
     apply: "build",
     transformIndexHtml(html) {
-      // Authorize only the static JSON-LD block; never allow arbitrary inline scripts.
       const jsonLd = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)?.[1];
       if (!jsonLd) throw new Error("Expected portfolio JSON-LD block");
       const hash = createHash("sha256").update(jsonLd).digest("base64");

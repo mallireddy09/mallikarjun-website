@@ -10,13 +10,17 @@ export type PipelineArtworkKind = keyof typeof images | "trusted";
 
 function gearOutline(radius: number, teeth: number) {
   return Array.from({ length: teeth * 4 }, (_, i) => {
-    const angle = i / (teeth * 4) * Math.PI * 2;
-    const r = i % 4 === 1 || i % 4 === 2 ? radius : radius * .81;
+    const angle = (i / (teeth * 4)) * Math.PI * 2;
+    const r = i % 4 === 1 || i % 4 === 2 ? radius : radius * 0.81;
     return `${i === 0 ? "M" : "L"}${(Math.cos(angle) * r).toFixed(2)} ${(Math.sin(angle) * r).toFixed(2)}`;
   }).join(" ") + "Z";
 }
 
-/** Artwork uses a 100 × 100 coordinate space in both the hero SVG and Skills tabs. */
+const GEARS = [
+  { x: 36, y: 41, r: 28, d: gearOutline(28, 12), small: false },
+  { x: 69, y: 67, r: 22, d: gearOutline(22, 10), small: true },
+];
+
 export default function PipelineArtwork({ kind }: { kind: PipelineArtworkKind }) {
   const token = `pipeline-art-${useId().replace(/:/g, "")}`;
   const silver = `url(#${token}-silver)`, blue = `url(#${token}-blue)`;
@@ -29,40 +33,23 @@ export default function PipelineArtwork({ kind }: { kind: PipelineArtworkKind })
       <ellipse cx="51" cy="91" rx="28" ry="5" fill="#001d4d" opacity=".22"/>
       <path d="M52 9 86 22v29Q85 76 52 94 19 76 18 51V22Z" fill="#00316e" stroke="#588bb6" strokeWidth="2"/>
       <path d="M47 5 81 18v29Q80 72 47 90 14 72 13 47V18Z" fill={silver} stroke="#c9efff" strokeWidth="1.5"/>
-      <path d="m47 14 25 10v23Q71 65 47 80 23 65 22 47V24Z" fill={blue} stroke="#15559d" strokeWidth="2"/>
-      <path d="m25 27 22-9v54Q29 61 25 46Z" fill="#8ce4ff" opacity=".2"/>
+      <path d="m47 14 25 10v23Q71 65 47 80 23 65 22 47V24Z" fill={blue} stroke="#15559d" strokeWidth="2"/><path d="m25 27 22-9v54Q29 61 25 46Z" fill="#8ce4ff" opacity=".2"/>
       <path d="m32 47 11 12 22-26" fill="none" stroke="#00346f" strokeWidth="10" strokeLinecap="round" strokeLinejoin="round" transform="translate(1 3)"/>
       <path className="trusted-check art-motion" d="m32 47 11 12 22-26" fill="none" stroke="#d3fffa" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/>
       <path d="m77 9 2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#b6faff"/>
     </g> : kind === "process" ? <>
-      {[{x:36,y:41,r:28,teeth:12,small:false},{x:69,y:67,r:22,teeth:10,small:true}].map(gear => <g key={gear.x} transform={`translate(${gear.x} ${gear.y})`}>
-        <g className={`gear-wheel art-motion${gear.small ? " gear-counter" : ""}`}>
-          <rect x={-gear.r-4} y={-gear.r-4} width={gear.r*2+8} height={gear.r*2+8} fill="transparent"/>
-          <path d={gearOutline(gear.r, gear.teeth)} transform="translate(2 3)" fill="#03449d" stroke="#063478"/>
-          <path d={gearOutline(gear.r, gear.teeth)} fill={silver} stroke="#a9ddff" strokeWidth=".8"/>
-          <circle r={gear.r*.69} fill={blue} stroke="#0e4d9a" strokeWidth="2"/>
-          <circle r={gear.r*.54} fill="#102b4f" stroke="#9bcbec" strokeWidth="1.4"/>
-          {[0,120,240].map(angle => <path key={angle} transform={`rotate(${angle})`} d={`M-2 -${gear.r*.23} -4 -${gear.r*.51} 3 -${gear.r*.55} 4 -${gear.r*.24}Z`} fill={silver}/>)}
-          <circle r={gear.r*.27} fill={silver} stroke="#1f65a7"/><circle r={gear.r*.15} fill={blue}/>
-        </g>
-      </g>)}
+      {GEARS.map(gear => <g key={gear.x} transform={`translate(${gear.x} ${gear.y})`}><g className={`gear-wheel art-motion${gear.small ? " gear-counter" : ""}`}>
+        <rect x={-gear.r-4} y={-gear.r-4} width={gear.r*2+8} height={gear.r*2+8} fill="transparent"/>
+        <path d={gear.d} transform="translate(2 3)" fill="#03449d" stroke="#063478"/><path d={gear.d} fill={silver} stroke="#a9ddff" strokeWidth=".8"/>
+        <circle r={gear.r*.69} fill={blue} stroke="#0e4d9a" strokeWidth="2"/><circle r={gear.r*.54} fill="#102b4f" stroke="#9bcbec" strokeWidth="1.4"/>
+        {[0,120,240].map(a => <path key={a} transform={`rotate(${a})`} d={`M-2 -${gear.r*.23} -4 -${gear.r*.51} 3 -${gear.r*.55} 4 -${gear.r*.24}Z`} fill={silver}/>)}
+        <circle r={gear.r*.27} fill={silver} stroke="#1f65a7"/><circle r={gear.r*.15} fill={blue}/>
+      </g></g>)}
       {[{x:77,y:16},{x:89,y:32},{x:16,y:79}].map(({x,y}, i) => <g className="gear-cube art-motion" key={x} style={{animationDelay:`${i * -.7}s`}}><path d={`m${x} ${y-6} 6 3v7l-6 4-6-4v-7z`} fill={blue} stroke="#80ceff" strokeWidth=".8"/><path d={`m${x-6} ${y-3} 6 4 6-4m-6 4v7`} fill="none" stroke="#80ceff" strokeWidth=".7"/></g>)}
     </> : kind === "observe" ? <>
       <ellipse cx="47" cy="87" rx="31" ry="6" fill="#001d4d" opacity=".2"/>
-      <g className="monitor-body"><path d="m38 63 15 3-3 15 13 6-7 5-32-10 7-4 7 2z" fill={silver} stroke="#8db2cc"/>
-      <path d="m8 18 65 10v45L8 63z" fill={silver} stroke="#b9dcf5" strokeWidth="1.4"/>
-      <path d="m14 25 53 8v30l-53-8z" fill="#103367" stroke="#6798c6"/>
-      <path d="m17 49 9-8 7 4 10-10 9 7 12-3" fill="none" stroke="#60c4ff" strokeWidth="2.2" strokeLinejoin="round"/>
-      <path d="m17 29 20 3-20 15z" fill="#e1f5ff" opacity=".12"/></g>
-      <g className="scan-glass art-motion">
-        <path d="m73 58 21 22-6 6-21-22z" fill={blue} stroke="#94c9ef" strokeWidth="1.1"/>
-        <path d="m77 64 13 14" stroke="#d2f0ff" strokeWidth="1.5"/>
-        <circle cx="62" cy="46" r="20" fill="#83d4ff" fillOpacity=".12" stroke="#004997" strokeWidth="2"/>
-        <circle cx="62" cy="46" r="17.5" fill="none" stroke={silver} strokeWidth="3"/>
-        <circle cx="62" cy="46" r="14.5" fill="#83d4ff" fillOpacity=".25" stroke="#125a9a" strokeWidth="1.5"/>
-        <path d="m52 51 7-9 6 5 8-10" stroke="#bcefff" fill="none" strokeWidth="1.7"/>
-        <path d="M51 42a12 12 0 0 1 14-7" stroke="#fff" opacity=".85" strokeWidth="2.5" strokeLinecap="round" fill="none"/>
-      </g>
+      <g className="monitor-body"><path d="m38 63 15 3-3 15 13 6-7 5-32-10 7-4 7 2z" fill={silver} stroke="#8db2cc"/><path d="m8 18 65 10v45L8 63z" fill={silver} stroke="#b9dcf5" strokeWidth="1.4"/><path d="m14 25 53 8v30l-53-8z" fill="#103367" stroke="#6798c6"/><path d="m17 49 9-8 7 4 10-10 9 7 12-3" fill="none" stroke="#60c4ff" strokeWidth="2.2" strokeLinejoin="round"/><path d="m17 29 20 3-20 15z" fill="#e1f5ff" opacity=".12"/></g>
+      <g className="scan-glass art-motion"><path d="m73 58 21 22-6 6-21-22z" fill={blue} stroke="#94c9ef" strokeWidth="1.1"/><path d="m77 64 13 14" stroke="#d2f0ff" strokeWidth="1.5"/><circle cx="62" cy="46" r="20" fill="#83d4ff" fillOpacity=".12" stroke="#004997" strokeWidth="2"/><circle cx="62" cy="46" r="17.5" fill="none" stroke={silver} strokeWidth="3"/><circle cx="62" cy="46" r="14.5" fill="#83d4ff" fillOpacity=".25" stroke="#125a9a" strokeWidth="1.5"/><path d="m52 51 7-9 6 5 8-10" stroke="#bcefff" fill="none" strokeWidth="1.7"/><path d="M51 42a12 12 0 0 1 14-7" stroke="#fff" opacity=".85" strokeWidth="2.5" strokeLinecap="round" fill="none"/></g>
     </> : <image className={`artwork-image ${kind === "events" ? "event-lift art-motion" : kind === "api" ? "api-pulse art-motion" : kind === "ai" ? "brain-pulse art-motion" : ""}`} href={publicAsset(`/images/3d/${images[kind]}`)} width="100" height="100" preserveAspectRatio="xMidYMid meet"/>}
     {kind === "ingest" && ["M18 19Q50 25 50 50V87","M50 10V87","M82 19Q50 25 50 50V87"].map((path, i) => <circle className="ingestion-packet art-motion" key={path} r="2.3" fill="#a4efff" style={{offsetPath:`path("${path}")`,animationDelay:`${i * -.65}s`}}/>)}
     {kind === "events" && <circle className="event-ring art-motion" cx="77" cy="20" r="6" fill="none" stroke="#9de6ff" strokeWidth="1.5"/>}
