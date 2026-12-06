@@ -1,4 +1,5 @@
 import type { GalleryItem } from "../types/portfolio";
+import googleCloudCertificate from "../img/certification/google_cloud_pde.png";
 import google_da from "../img/certification/google_da.png";
 import google_ada from "../img/certification/google_ada.png";
 import fabric_de from "../img/certification/fabric_de.png";
@@ -9,6 +10,7 @@ import mongodb_python from "../img/certification/mongodb_python.png";
 import blog1 from "../img/blogs/blog1.png";
 
 const certificates: GalleryItem[] = [
+  { id: 7, title: "Google Cloud Certified: Professional Data Engineer", by: "Google Cloud", date: "4", month: "December", image: googleCloudCertificate, link: "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url" },
   { id: 0, title: "Microsoft Certified: Fabric Data Engineer Associate", by: "Microsoft", date: "4", month: "June", image: fabric_de, link: "https://www.linkedin.com/in/mallireddy09/" },
   { id: 1, title: "Databricks Certified Data Engineer Associate", by: "Databricks", date: "7", month: "May", image: databricks_de, link: "https://www.linkedin.com/in/mallireddy09/" },
   { id: 2, title: "Microsoft Certified: Fabric Analytics Engineer Associate", by: "Microsoft", date: "17", month: "December", image: fabric_ae, link: "https://www.linkedin.com/in/mallireddy09/" },

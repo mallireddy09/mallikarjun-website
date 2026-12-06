@@ -1,5 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { createHash } from "node:crypto";
+import { mkdir, copyFile } from "node:fs/promises";
+import { join } from "node:path";
 import { defineConfig } from "vitest/config";
 import packageMetadata from "./package.json" with { type: "json" };
 
@@ -39,6 +41,15 @@ export default defineConfig({
         fileName: "version.json",
         source: JSON.stringify({ version: packageMetadata.version, commit: process.env.GITHUB_SHA ?? null }) + "\n",
       });
+    },
+  }, {
+    name: "resume-route-entry",
+    apply: "build",
+    async writeBundle({ dir }) {
+      if (!dir) return;
+      const resumeDir = join(dir, "resume");
+      await mkdir(resumeDir, { recursive: true });
+      await copyFile(join(dir, "index.html"), join(resumeDir, "index.html"));
     },
   }],
   base: process.env.PUBLIC_URL ? `${process.env.PUBLIC_URL.replace(/\/$/, "")}/` : "/",

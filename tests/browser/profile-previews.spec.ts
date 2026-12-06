@@ -1,7 +1,6 @@
 import { expect, test } from "@playwright/test";
 
 const profiles = [
-  { label: "Resume", handle: "Google Drive", destination: "drive.google.com", href: "https://drive.google.com/file/d/1UppfWTSqy5KcXqWSr9PwjwqOBsqEcQPK/view?usp=sharing" },
   { label: "GitHub", handle: "mallireddy09", destination: "github.com/mallireddy09", href: "https://github.com/mallireddy09" },
   { label: "LinkedIn", handle: "mallireddy09", destination: "www.linkedin.com/in/mallireddy09", href: "https://www.linkedin.com/in/mallireddy09/" },
   { label: "X (Twitter)", handle: "@MalliReddy09", destination: "x.com/mallireddy09", href: "https://x.com/mallireddy09" },
@@ -46,8 +45,8 @@ for (const theme of ["dark", "light"]) {
       await expect(preview).toBeVisible();
       await expect(preview).toContainText("Mallikarjun Reddy");
       await expect(preview).toContainText(profile.handle);
-      if (profile.label !== "Resume") await preview.locator(".preview-portrait").evaluate((image: HTMLImageElement) => image.decode());
-      const distinctContent = { Resume: "PROFESSIONAL EXPERIENCE", GitHub: "he/him", LinkedIn: "500+ connections", "X (Twitter)": "Joined August 2018" };
+      await preview.locator(".preview-portrait").evaluate((image: HTMLImageElement) => image.decode());
+      const distinctContent = { GitHub: "he/him", LinkedIn: "500+ connections", "X (Twitter)": "Joined August 2018" };
       await expect(preview).toContainText(distinctContent[profile.label as keyof typeof distinctContent]);
       const bounds = (await preview.boundingBox())!;
       expect(bounds.x).toBeGreaterThanOrEqual(0);
@@ -80,7 +79,6 @@ for (const theme of ["dark", "light"]) {
 }
 
 test("profile icons open their configured pages in a new tab", async ({ page, context, isMobile }) => {
-  // Stub external page responses so this test verifies navigation without signing in.
   await context.route(url => profiles.some(profile => url.href === profile.href), route => route.fulfill({ contentType: "text/html", body: "<title>Profile destination</title>" }));
   await page.goto("./");
   let popupCount = 0;
@@ -91,8 +89,8 @@ test("profile icons open their configured pages in a new tab", async ({ page, co
     await expect(link).toHaveAttribute("rel", "noopener noreferrer");
     if (!isMobile) {
       await page.mouse.move(0, 0);
-      await page.locator(".social").getByRole("link", { name: "Resume", exact: true }).hover();
-      await expect(page.getByRole("tooltip").filter({ hasText: "drive.google.com" })).toBeVisible();
+      await link.hover();
+      await expect(page.getByRole("tooltip").filter({ hasText: profile.destination })).toBeVisible();
     }
     if (isMobile) {
       await link.tap();

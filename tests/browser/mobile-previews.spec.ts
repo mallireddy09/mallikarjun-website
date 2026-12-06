@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const labels = ["LinkedIn", "GitHub", "X (Twitter)", "Resume"];
+const labels = ["LinkedIn", "GitHub", "X (Twitter)"];
 
 for (const theme of ["dark", "light"]) {
   test(`profile previews support touch and narrow mouse screens in ${theme} mode`, async ({ page, isMobile }) => {
