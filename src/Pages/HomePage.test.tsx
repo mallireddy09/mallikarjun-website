@@ -1,4 +1,5 @@
 import { act, render } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import HomePage from "./HomePage";
 import { HERO_ROLES } from "../data/profile";
@@ -23,7 +24,7 @@ afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 test("reduced motion renders a complete role without a blinking cursor", () => {
   reduced = true;
-  const { container } = render(<HomePage />);
+  const { container } = render(<HomePage />, { wrapper: MemoryRouter });
   expect(container.querySelector(".typing")).toHaveTextContent(HERO_ROLES[0]);
   expect(container.querySelector(".typed-cursor")).toBeNull();
   act(() => { vi.advanceTimersByTime(10000); });
@@ -31,7 +32,7 @@ test("reduced motion renders a complete role without a blinking cursor", () => {
 });
 
 test("typing stops and restarts when the motion preference changes", () => {
-  const { container, unmount } = render(<HomePage />);
+  const { container, unmount } = render(<HomePage />, { wrapper: MemoryRouter });
   act(() => { vi.advanceTimersByTime(400); });
   expect(container.querySelector(".typed-cursor")).not.toBeNull();
   reduced = true;

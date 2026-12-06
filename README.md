@@ -16,9 +16,9 @@ Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The
 - Three-paragraph About narrative with a liquid-glass engineering principles card
 - A compact skills sphere, interactive pipeline stages with typed descriptions, and six expandable skill groups linked to official documentation
 - Rounded project cards with category filters, clickable image/title links, a 3D finance phone and pie chart, and an animated SpaceX launch/landing preview
-- Platform-specific 3D previews for GitHub, LinkedIn, X, and the resume, using mouse hover or touch dialogs with destination links
+- GitHub, LinkedIn, and X previews open on hover or in touch dialogs. Resume previews the first page on hover or keyboard focus; activating the link opens the full document.
 - Animated navigation icons, an emerging profile portrait, and company scenes for NVIDIA, Microsoft, The Home Depot, and Uber
-- Seven selected certifications, controlled by `src/data/certification.ts`
+- Selected certifications, controlled by `src/data/certification.ts`
 - A liquid-glass contact panel with an animated mail link and a copy-email confirmation that resets after ten seconds
 
 ## Stack
@@ -90,7 +90,8 @@ Old `/certification` and `#certification` links resolve to `#certifications`. Le
 
 | Location | Content |
 |----------|---------|
-| `src/data/profile.ts` | Name, summaries, roles, engineering principles, company details, email, social links, and resume URL |
+| `src/data/profile.ts` | Name, summaries, roles, engineering principles, company details, email, and social links |
+| `src/data/Mallikarjun_Resume.pdf` | Original resume; the `/resume/` viewer and download use the same file |
 | `src/data/experience.ts` | Work experience and education entries |
 | `src/data/skills.ts` | Categorized skills and official documentation links |
 | `src/data/projects.ts`, `src/data/certification.ts` | Projects, articles (`blogs`), and certifications |
@@ -102,6 +103,8 @@ Old `/certification` and `#certification` links resolve to `#certifications`. Le
 | `public/brand-mr-squared.svg`, `public/*mr2*` | Shared MR² artwork, favicons, and app icons |
 
 React components and tests use `.tsx`; data, helpers, hooks, and styles use `.ts`. `tsconfig.json` enables strict checking, and `src/types/portfolio.ts` holds shared content and theme types.
+
+To update the resume, compile your LaTeX source and replace `src/data/Mallikarjun_Resume.pdf`. Run `node scripts/generate-resume-preview.mjs` to refresh the first-page WebP used by the homepage hover preview. The full-page viewer and download still use the original PDF. The browser tests check the document’s page count, identifying text, and exact download bytes.
 
 ### Interactive previews
 
@@ -140,9 +143,9 @@ The development and preview servers bind to loopback by default. Do not expose t
 
 - Use `src/helper/navigation.ts` for section scrolling; sidebar links, home buttons, and deep links share this implementation.
 - Use `ExternalLink` for links that open in a new tab and `ProfileLinkPreview` for hero social/resume previews.
-- Use `Title` with `animated` for section headings, and `TimelineSection` / `GallerySection` in `src/Pages/PortfolioPage.tsx` for timeline and gallery sections.
+- Use `Title` with `animated` for standard section headings. Experience has its own `ExperienceSection`; education and galleries are rendered by `EducationSection` and `GallerySection` in `src/Pages/PortfolioPage.tsx`.
 - Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout`, glass surfaces, and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
-- Reuse `PrimaryButton` for outline CTAs; use `showDownloadIcon` for the resume action.
+- Reuse `PrimaryButton` for outline CTAs; its resume action opens the local `/resume/` page.
 - Use `publicAsset()` from `src/helper/publicAsset.ts` for public image URLs, including SVG images and CSS backgrounds, so they work under the deployment base path.
 - The 3D artwork in `public/images/3d/` uses compressed WebP/JPEG images and transparent PNG cutouts where needed. Keep small icons at roughly 2–3 times their CSS dimensions; reserve larger assets for project illustrations. Timeline company logos load lazily.
 - Scroll reveals respect reduced motion and reveal focused content immediately. Pipeline typing remains separate from these entrance effects.

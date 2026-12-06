@@ -1,30 +1,35 @@
 import React from "react";
+import { Link as RouterLink } from "react-router-dom";
 import styled from "styled-components";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { PROFILE } from "../data/profile";
 import { scrollToSection } from "../helper/navigation";
 import ExternalLink from "./ExternalLink";
-import ProfileLinkPreview, { type ProfilePreviewDetails } from "./ProfileLinkPreview";
+import ProfileLinkPreview, { type HeroPreviewDetails } from "./ProfileLinkPreview";
 
 export default function PrimaryButton({ title, href, showDownloadIcon = false, iconSrc, iconOnly = false, preview }: {
-  title: string; href?: string; showDownloadIcon?: boolean; iconSrc?: string; iconOnly?: boolean; preview?: ProfilePreviewDetails;
+  title: string; href?: string; showDownloadIcon?: boolean; iconSrc?: string; iconOnly?: boolean; preview?: HeroPreviewDetails;
 }) {
-  const isHashLink = typeof href === "string" && href.startsWith("#");
-  const Link = isHashLink ? "a" : ExternalLink;
+  const destination = href || PROFILE.resume;
+  const isInternal = destination.startsWith("#") || (destination.startsWith("/") && !destination.startsWith("//"));
+  const showPreview = preview && (!isInternal || preview.kind === "resume");
+  const Link = isInternal ? "a" : ExternalLink;
   const handleHashClick: React.MouseEventHandler<HTMLAnchorElement> = event => {
     if (!href?.startsWith("#")) return;
     event.preventDefault();
     scrollToSection(href.slice(1));
   };
-  const link = (
-    <Link href={href || PROFILE.resume} onClick={handleHashClick} aria-label={iconOnly ? title : undefined} title={iconOnly && !preview ? title : undefined}>
-      {showDownloadIcon && (iconSrc ? <img src={iconSrc} alt="" width="44" height="44" /> : <FileDownloadOutlinedIcon />)}
-      {!iconOnly && title}
-    </Link>
-  );
+  const linkProps = { "aria-label": iconOnly ? title : undefined, title: iconOnly && !showPreview ? title : undefined };
+  const content = <>
+    {showDownloadIcon && (iconSrc ? <img src={iconSrc} alt="" width="44" height="44" /> : <FileDownloadOutlinedIcon />)}
+    {!iconOnly && title}
+  </>;
+  const link = href
+    ? <Link href={destination} onClick={handleHashClick} {...linkProps}>{content}</Link>
+    : <RouterLink to={destination} {...linkProps}>{content}</RouterLink>;
   return (
     <PrimaryButtonStyled className={iconOnly ? "icon-only" : undefined}>
-      {preview && !isHashLink ? <ProfileLinkPreview label={title} href={href || PROFILE.resume} {...preview}>{link}</ProfileLinkPreview> : link}
+      {showPreview ? <ProfileLinkPreview label={title} href={destination} {...preview}>{link}</ProfileLinkPreview> : link}
     </PrimaryButtonStyled>
   );
 }

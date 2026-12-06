@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import BusinessCenterIcon from "@mui/icons-material/BusinessCenter";
 import SchoolIcon from "@mui/icons-material/School";
 import useContentReveal from "../hooks/useContentReveal";
-import type { GalleryItem, TimelineEntry } from "../types/portfolio";
+import type { GalleryItem } from "../types/portfolio";
 import HomePage from "./HomePage";
+import ExperienceSection from "./ExperienceSection";
 import Skills from "../Components/Skills";
 import ProjectsPage from "./ProjectsPage";
 import ContactPage from "./ContactPage";
@@ -15,18 +15,18 @@ import ExternalLink from "../Components/ExternalLink";
 import { CompanyLogo } from "../Components/CompanyImpactPreview";
 import { SECTIONS, resolveSectionId } from "../data/sections";
 import { ABOUT_PARAGRAPHS, ENGINEERING_PRINCIPLES } from "../data/profile";
-import experience, { education } from "../data/experience";
+import { education } from "../data/experience";
 import certificates, { blogs } from "../data/certification";
 import { scrollToSection } from "../helper/navigation";
 import { MainLayout, InnerLayout, liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
 
-function TimelineSection({ title, span, sectionTitle, icon, items }: { title: string; span: string; sectionTitle: string; icon: "work" | "school"; items: readonly TimelineEntry[] }) {
+function EducationSection() {
   return <MainLayout><TimelineStyled>
-    <Title title={title} span={span} animated />
+    <Title title="Education" span="education" animated />
     <InnerLayout>
-      <AnimatedSection delay={0.1}><div className="small-title u-small-title-margin"><p>{icon === "work" ? <BusinessCenterIcon /> : <SchoolIcon />}</p><h3>{sectionTitle}</h3></div></AnimatedSection>
+      <AnimatedSection delay={0.1}><div className="small-title u-small-title-margin"><p><SchoolIcon /></p><h3>Educational Qualifications</h3></div></AnimatedSection>
       <div className="resume-content">
-        {items.map(item => <div className="resume-item" key={`${item.year}-${item.title}-${item.company.name}`}>
+        {education.map(item => <div className="resume-item" key={`${item.year}-${item.title}-${item.company.name}`}>
           <div className="left-content"><p>{item.year}</p></div>
           <div className="right-content">
             <p className="mobile-year">{item.year}</p><h5>{item.title}</h5>
@@ -97,10 +97,10 @@ export default function PortfolioPage() {
               <ol className="principles-list">{ENGINEERING_PRINCIPLES.map(({ title, text }, i) => <li key={title}><h4><span className="principle-number">{String(i + 1).padStart(2, "0")} / </span>{title}</h4><p>{text}</p></li>)}</ol>
             </aside>
           </div></AnimatedSection>
-        </MainLayout></AboutStyled> : id === "experience" ? <TimelineSection title="Experience" span="experience" sectionTitle="Professional Work Experience" icon="work" items={experience} />
+        </MainLayout></AboutStyled> : id === "experience" ? <ExperienceSection />
           : id === "projects" ? <ProjectsPage /> : id === "skills" ? <MainLayout><Skills /></MainLayout>
           : id === "certifications" ? <GallerySection title="Certifications" items={certificates} altPrefix="certification" />
-          : id === "education" ? <TimelineSection title="Education" span="education" sectionTitle="Educational Qualifications" icon="school" items={education} />
+          : id === "education" ? <EducationSection />
           : id === "blogs" ? <GallerySection title="Blogs" items={blogs} altPrefix="blog" /> : <ContactPage />}
       </section>)}
     </PortfolioStyled>

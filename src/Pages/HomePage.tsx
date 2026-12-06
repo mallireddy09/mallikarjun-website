@@ -38,7 +38,7 @@ export default function HomePage() {
           </h5>
           <p>{HERO_SUMMARY}</p>
           <div className="social">
-            <div className="hero-actions"><PrimaryButton title="Resume" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume", handle: "Google Drive" }} /></div>
+            <div className="hero-actions"><PrimaryButton title="Resume" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume" }} /></div>
             <div className="icons">
               {SOCIAL_LINKS.map(({ key, href, label, image, className, preview }) => (
                 <ProfileLinkPreview key={key} label={label} href={href} {...preview}>

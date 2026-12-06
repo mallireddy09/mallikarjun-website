@@ -6,7 +6,6 @@ export const companies = {
   homeDepot: { name: "The Home Depot", url: "https://www.homedepot.com/", logo: publicAsset("/images/3d/home-depot-brand-render.webp") },
   microsoft: { name: "Microsoft", url: "https://www.microsoft.com/", logo: publicAsset("/images/3d/microsoft-brand-render.webp") },
   buffalo: { name: "University at Buffalo", url: "https://www.buffalo.edu/", logo: publicAsset("/images/3d/buffalo-brand-render.webp") },
-  buffaloDining: { name: "University at Buffalo Campus Dining & Shops", url: "https://www.buffalo.edu/campusliving/dining.html", logo: publicAsset("/images/3d/buffalo-brand-render.webp") },
   nineleaps: { name: "Nineleaps", url: "https://www.nineleaps.com/", logo: publicAsset("/images/3d/nineleaps-brand-render.webp") },
   uber: { name: "Uber", url: "https://www.uber.com/", logo: publicAsset("/images/3d/uber-brand-render.webp") },
   gitam: { name: "GITAM University", url: "https://www.gitam.edu/", logo: publicAsset("images/3d/gitam-brand-clear.png") },
@@ -18,7 +17,7 @@ export const PROFILE = {
   github: "https://github.com/mallireddy09",
   linkedin: "https://www.linkedin.com/in/mallireddy09/",
   twitter: "https://x.com/mallireddy09",
-  resume: "https://drive.google.com/file/d/1UppfWTSqy5KcXqWSr9PwjwqOBsqEcQPK/view?usp=sharing",
+  resume: "/resume/",
 };
 
 export const HERO_ROLES = ["A Data Engineer", "An AI/ML Engineer", "A Cloud Platform Engineer"];

@@ -642,45 +642,25 @@ describe("Implicit Invariants: Formal Proof Verification & Counterexample Regres
     bars.forEach(bar => expect(bar.style.height).toBe("0%"));
   });
 
-  test("Performance Benchmark: finance preview frame + pie geometry hot path achieves >=100x speedup over unoptimized per-tick baseline", () => {
-    const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
-    const wedge = (start: number, end: number, radius: number) => {
-      const point = (angle: number) => `${Math.cos(angle) * radius} ${Math.sin(angle) * radius}`;
-      return `M0 0L${point(start)}A${radius} ${radius} 0 ${end - start > Math.PI ? 1 : 0} 1 ${point(end)}Z`;
-    };
-    // Unoptimized baseline: recomputes ledger + Intl currency formatting + 4 slice wedges + 18 extrusion layers on every 100ms tick
-    const unoptimizedTick = (time: number) => {
-      const tab = Math.floor(time / PHONE_SCREEN_DURATION) % PHONE_DEMO_TABS.length;
+  test("finance ticks reuse one correct precomputed render per tab", () => {
+    const renders = PHONE_DEMO_TABS.map((_, tab) => getCachedFinanceRender(tab));
+    expect(new Set(renders).size).toBe(PHONE_DEMO_TABS.length);
+
+    for (const [tab, cached] of renders.entries()) {
       const { income, expenses } = MONEY_FRAMES[tab];
-      const values = buildMoneyFrame(income, expenses, tab);
-      let angle = -Math.PI / 2;
-      const slices = values.pie.map(c => {
-        const end = angle + (c.amount / values.spent) * Math.PI * 2;
-        const middle = (angle + end) / 2;
-        const s = { ...c, path: wedge(angle, end, 92), offset: `${Math.cos(middle) * 3} ${Math.sin(middle) * 3}` };
-        angle = end;
-        return s;
-      });
-      const layers = Array.from({ length: 18 }, (_, l) => slices.map(s => ({ depth: 18 - l, d: s.path, offset: s.offset })));
-      const labels = [dollars.format(values.balance), dollars.format(values.income), dollars.format(values.spent), dollars.format(values.saved), ...values.screens[tab].map(r => dollars.format(r.amount))];
-      return { values, layers, labels };
-    };
+      const frame = buildMoneyFrame(income, expenses, tab);
+      expect(cached.slices.map(slice => slice.amount)).toEqual(frame.pie.map(slice => slice.amount));
+      expect(cached.rowAmounts).toHaveLength(frame.screens[tab].length);
+      for (const offset of [0, 1, PHONE_SCREEN_DURATION - 1]) {
+        const time = tab * PHONE_SCREEN_DURATION + offset;
+        expect(getCachedFinanceRender(phoneDemoTab(time))).toBe(cached);
+      }
+    }
 
-    // Optimized implementation: O(1) precomputed table lookup with zero per-call allocation
-    const optimizedTick = (time: number) => getCachedFinanceRender(phoneDemoTab(time));
-
-    const ticks = 10_000;
-    for (let i = 0; i < 200; i++) { unoptimizedTick(i * 100); optimizedTick(i * 100); }
-
-    const t0 = performance.now();
-    for (let i = 0; i < ticks; i++) unoptimizedTick(i * 100);
-    const baselineMs = performance.now() - t0;
-
-    const t1 = performance.now();
-    for (let i = 0; i < ticks; i++) optimizedTick(i * 100);
-    const optimizedMs = Math.max(0.001, performance.now() - t1);
-
-    const speedup = baselineMs / optimizedMs;
-    expect(speedup).toBeGreaterThanOrEqual(100);
+    const rng = createPrng(7004);
+    for (let i = 0; i < 300; i++) {
+      const tab = phoneDemoTab(rng.int(-100_000, 100_000));
+      expect(getCachedFinanceRender(tab)).toBe(renders[tab]);
+    }
   });
 });

@@ -1,5 +1,5 @@
 import type { Theme } from "./types/portfolio";
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, type ReactNode } from "react";
 import styled from "styled-components";
 import { Route, Routes } from "react-router-dom";
 import { IconButton } from "@mui/material";
@@ -11,15 +11,29 @@ import CloseIcon from "@mui/icons-material/Close";
 import Particle from "./Components/Particle";
 import Navigation from "./Components/Navigation";
 import PortfolioPage from "./Pages/PortfolioPage";
+import ResumePage from "./Pages/ResumePage";
+import { PROFILE } from "./data/profile";
 import { DESKTOP_QUERY } from "./styles/media";
 
 export default function App() {
   const [theme, setTheme] = useState<Theme>("dark-theme");
+  useEffect(() => { document.documentElement.className = theme; }, [theme]);
+  const toggleTheme = () => setTheme(previous => previous === "light-theme" ? "dark-theme" : "light-theme");
+
+  return <Routes>
+    <Route path={PROFILE.resume} element={<SiteLayout theme={theme} toggleTheme={toggleTheme} resumeOnly><ResumePage /></SiteLayout>} />
+    <Route path="/*" element={<SiteLayout theme={theme} toggleTheme={toggleTheme}><PortfolioPage /></SiteLayout>} />
+  </Routes>;
+}
+
+function SiteLayout({ children, theme, toggleTheme, resumeOnly = false }: {
+  children: ReactNode; theme: Theme; toggleTheme: () => void; resumeOnly?: boolean;
+}) {
   const [isDesktop, setIsDesktop] = useState(() => window.matchMedia(DESKTOP_QUERY).matches);
   const [navToggle, setNavToggle] = useState(isDesktop);
   const [controlsHidden, setControlsHidden] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
-  const isOverlayOpen = navToggle && !isDesktop;
+  const isOverlayOpen = !resumeOnly && navToggle && !isDesktop;
   const closeNav = useCallback(() => {
     setNavToggle(false);
     menuButtonRef.current?.focus({ preventScroll: true });
@@ -45,14 +59,13 @@ export default function App() {
     return () => media.removeEventListener("change", onChange);
   }, []);
 
-  useEffect(() => { document.documentElement.className = theme; }, [theme]);
   useEffect(() => {
     document.body.classList.toggle("nav-open", isOverlayOpen);
     return () => document.body.classList.remove("nav-open");
   }, [isOverlayOpen]);
 
   useEffect(() => {
-    if (!navToggle) return undefined;
+    if (!navToggle || resumeOnly) return undefined;
     const menuItems = [...document.querySelectorAll<HTMLAnchorElement>("#site-sidebar a[href]"), menuButtonRef.current]
       .filter((item): item is HTMLAnchorElement | HTMLButtonElement => item !== null);
     if (isOverlayOpen) menuItems[0]?.focus({ preventScroll: true });
@@ -67,29 +80,33 @@ export default function App() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [navToggle, isOverlayOpen, closeNav]);
+  }, [navToggle, isOverlayOpen, resumeOnly, closeNav]);
 
   return (
     <div className="App">
-      <SiteNetworkStyled aria-hidden="true"><Particle theme={theme} /></SiteNetworkStyled>
-      <SidebarStyled id="site-sidebar" className={navToggle ? "nav-toggle" : ""} aria-hidden={!navToggle} inert={!navToggle}>
-        <Navigation onClose={isDesktop ? undefined : closeNav} isOpen={navToggle} />
-      </SidebarStyled>
-      {isOverlayOpen && <div className="nav-overlay" onClick={closeNav} onKeyDown={e => e.key === "Enter" && closeNav()} role="button" tabIndex={0} aria-label="Close navigation" />}
-      <div className={`site-controls${controlsHidden && !isOverlayOpen ? " is-hidden" : ""}`}>
-        <button className="theme-toggle-btn" onClick={() => setTheme(p => p === "light-theme" ? "dark-theme" : "light-theme")} aria-label="Toggle theme">
-          {theme === "dark-theme" ? <LightModeIcon /> : <DarkModeIcon />}
-        </button>
-        <div className="ham-burger-menu">
-          <IconButton ref={menuButtonRef} onClick={() => navToggle ? closeNav() : setNavToggle(true)} aria-label={navToggle ? "Close menu" : "Open menu"} aria-expanded={navToggle} aria-controls="site-sidebar">
-            {navToggle ? <CloseIcon className="mobile-menu-icon" /> : <MenuIcon className="mobile-menu-icon" />}
-            <MoreVertIcon className="desktop-menu-icon" />
-          </IconButton>
-        </div>
-      </div>
-      <MainContentStyled $sidebarOpen={isDesktop && navToggle}>
+      {!resumeOnly && (
+        <>
+          <SiteNetworkStyled aria-hidden="true"><Particle theme={theme} /></SiteNetworkStyled>
+          <SidebarStyled id="site-sidebar" className={navToggle ? "nav-toggle" : ""} aria-hidden={!navToggle} inert={!navToggle}>
+            <Navigation onClose={isDesktop ? undefined : closeNav} isOpen={navToggle} />
+          </SidebarStyled>
+          {isOverlayOpen && <div className="nav-overlay" onClick={closeNav} onKeyDown={e => e.key === "Enter" && closeNav()} role="button" tabIndex={0} aria-label="Close navigation" />}
+          <div className={`site-controls${controlsHidden && !isOverlayOpen ? " is-hidden" : ""}`}>
+            <button className="theme-toggle-btn" onClick={toggleTheme} aria-label="Toggle theme">
+              {theme === "dark-theme" ? <LightModeIcon /> : <DarkModeIcon />}
+            </button>
+            <div className="ham-burger-menu">
+              <IconButton ref={menuButtonRef} onClick={() => navToggle ? closeNav() : setNavToggle(true)} aria-label={navToggle ? "Close menu" : "Open menu"} aria-expanded={navToggle} aria-controls="site-sidebar">
+                {navToggle ? <CloseIcon className="mobile-menu-icon" /> : <MenuIcon className="mobile-menu-icon" />}
+                <MoreVertIcon className="desktop-menu-icon" />
+              </IconButton>
+            </div>
+          </div>
+        </>
+      )}
+      <MainContentStyled $sidebarOpen={!resumeOnly && isDesktop && navToggle}>
         <div className="lines" aria-hidden="true"><div className="line-1" /><div className="line-2" /><div className="line-3" /><div className="line-4" /></div>
-        <Routes><Route path="/*" element={<PortfolioPage />} /></Routes>
+        {children}
       </MainContentStyled>
     </div>
   );

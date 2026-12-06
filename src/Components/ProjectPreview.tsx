@@ -57,7 +57,7 @@ const FinanceScene = memo(function FinanceScene({ time }: { time: number }) {
   const values = moneyFrame(time);
   const tab = phoneDemoTab(time);
   const rows = values.screens[tab];
-  const { balanceText, incomeText, spentText, savedText, billText, savedPct, mixAttr, rowAmounts, slices } = PRECOMPUTED_FINANCE_RENDERS[tab];
+  const { balanceText, incomeText, spentText, savedText, billText, savedPct, mixAttr, rowAmounts, slices } = getCachedFinanceRender(tab);
   return <svg className="finance-scene" viewBox="0 0 720 480" focusable="false">
     <defs>
       <clipPath id={`${id}-avatar`}><circle cx="195" cy="67" r="13"/></clipPath>
