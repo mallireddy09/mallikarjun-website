@@ -100,7 +100,7 @@ test("production bundle renders and preserves navigation under CSP", async ({ pa
   });
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Mallikarjun Reddy");
-  await expect(page.locator(".portfolio-section")).toHaveCount(9);
+  await expect(page.locator(".portfolio-section")).toHaveCount(8);
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expect(page.locator("html")).toHaveClass("light-theme");
   const openMenu = page.getByRole("button", { name: "Open menu", exact: true });

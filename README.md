@@ -1,6 +1,6 @@
 # Mallikarjun Reddy — Portfolio
 
-Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The site showcases experience, skills, education, projects, articles, and certifications.
+Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The site showcases experience, skills, education, projects, and certifications.
 
 **Live site:** [mallireddy09.github.io/mallireddy09/](https://mallireddy09.github.io/mallireddy09/)
 
@@ -81,7 +81,6 @@ The menu and page use the same typed section registry, so their order stays alig
 | `#skills` | Skills |
 | `#certifications` | Certifications |
 | `#education` | Education |
-| `#blogs` | Blogs |
 | `#contact` | Contact |
 
 Old `/certification` and `#certification` links resolve to `#certifications`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
@@ -94,7 +93,7 @@ Old `/certification` and `#certification` links resolve to `#certifications`. Le
 | `src/data/Mallikarjun_Resume.pdf` | Original resume; the `/resume/` viewer and download use the same file |
 | `src/data/experience.ts` | Work experience and education entries |
 | `src/data/skills.ts` | Categorized skills and official documentation links |
-| `src/data/projects.ts`, `src/data/certification.ts` | Projects, articles (`blogs`), and certifications |
+| `src/data/projects.ts`, `src/data/certification.ts` | Projects and certifications |
 | `src/data/sections.ts` | Section order and navigation labels |
 | `src/data/projectDemo.ts` | Precomputed finance snapshots, tab timing, bill calculations, pie percentages, and synchronized rocket telemetry |
 | `src/data/pipeline.ts` | Pipeline definitions and examples |
@@ -143,7 +142,7 @@ The development and preview servers bind to loopback by default. Do not expose t
 
 - Use `src/helper/navigation.ts` for section scrolling; sidebar links, home buttons, and deep links share this implementation.
 - Use `ExternalLink` for links that open in a new tab and `ProfileLinkPreview` for hero social/resume previews.
-- Use `Title` with `animated` for standard section headings. `OrganizationTimeline` renders both Experience and Education. `CertificationsSection` and the blog gallery render their respective card layouts.
+- Use `Title` with `animated` for standard section headings. `OrganizationTimeline` renders Experience and Education, and `CertificationsSection` renders the certification cards.
 - Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout`, glass surfaces, and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
 - Reuse `PrimaryButton` for outline CTAs; its resume action opens the local `/resume/` page.
 - Use `publicAsset()` from `src/helper/publicAsset.ts` for public image URLs, including SVG images and CSS backgrounds, so they work under the deployment base path.

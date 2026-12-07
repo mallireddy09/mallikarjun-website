@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "blogs", "contact"];
+const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "contact"];
 
 for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900, 1024, 1200, 1201, 1440, 1920]) {
   test(`section order and layout at ${width}px`, async ({ page }, testInfo) => {

@@ -1,4 +1,3 @@
-import type { GalleryItem } from "../types/portfolio";
 import googleCloudCertificate from "../img/certification/google_cloud_pde.png";
 import google_da from "../img/certification/google_da.png";
 import google_ada from "../img/certification/google_ada.png";
@@ -7,7 +6,6 @@ import fabric_ae from "../img/certification/fabric_ae.png";
 import databricks_de from "../img/certification/databricks_de.png";
 import google_ai from "../img/certification/google_ai.png";
 import mongodb_python from "../img/certification/mongodb_python.png";
-import blog1 from "../img/blogs/blog1.png";
 
 export interface Certification {
   id: number;
@@ -60,10 +58,6 @@ const certificates: readonly Certification[] = [
     issuedOn: "2026-03-01", image: google_ai,
     verificationUrl: "https://coursera.org/verify/professional-cert/HGEI9QEU0QTD",
   },
-];
-
-export const blogs: GalleryItem[] = [
-  { id: 1, title: "Machine Learning Algorithms Guide", date: "13", month: "October", image: blog1, link: "https://medium.com/@mallireddy09/machine-learning-algorithms-guide-9e1323b36dc6" },
 ];
 
 export default certificates;

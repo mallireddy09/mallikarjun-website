@@ -4,7 +4,7 @@ const icons = [
   { id: "home", animation: "door-open" }, { id: "about", animation: "info-spin" },
   { id: "experience", animation: "bag-open" }, { id: "projects", animation: "project-fan" },
   { id: "skills", animation: "bulb-light" }, { id: "certifications", animation: "award-pop" },
-  { id: "education", animation: "page-turn" }, { id: "blogs", animation: "typing" },
+  { id: "education", animation: "page-turn" },
   { id: "contact", animation: "envelope-open" },
 ];
 

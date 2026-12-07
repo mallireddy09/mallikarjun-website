@@ -6,7 +6,6 @@ export const SECTIONS = [
   { id: "skills", path: "/skills", label: "Skills" },
   { id: "certifications", path: "/certifications", label: "Certifications" },
   { id: "education", path: "/education", label: "Education" },
-  { id: "blogs", path: "/blogs", label: "Blogs" },
   { id: "contact", path: "/contact", label: "Contact" },
 ] as const;
 

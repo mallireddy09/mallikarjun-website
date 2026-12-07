@@ -158,16 +158,17 @@ test.each([
   expect(scroll.mock.instances[0]).toBe(container.querySelector(`#${section}`));
 });
 
-test("an unknown anchor keeps its URL and does not scroll", async () => {
-  render(
-    <MemoryRouter initialEntries={["/?ref=shared#missing"]}>
+test.each(["/?ref=shared#missing", "/?ref=shared#blogs", "/blogs?ref=shared"])("unknown or removed URL %s keeps its URL and does not scroll", async url => {
+  const { container } = render(
+    <MemoryRouter initialEntries={[url]}>
       <PortfolioPage />
       <CurrentLocation />
     </MemoryRouter>
   );
   await settleScroll();
-  expect(screen.getByLabelText("Current location")).toHaveTextContent("/?ref=shared#missing");
+  expect(screen.getByLabelText("Current location")).toHaveTextContent(url);
   expect(scroll).not.toHaveBeenCalled();
+  expect(container.querySelector("#blogs")).toBeNull();
 });
 
 test("deep-link alignment waits for fonts to finish loading", async () => {

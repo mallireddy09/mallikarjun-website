@@ -62,5 +62,26 @@ const ContactPageStyled = styled.section`
   .copy-status { font-size: 14px; margin-top: 14px; overflow-wrap: anywhere; }
   .copy-status:empty { display: none; }
   .copy-status:not(.has-error) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .dark-theme & {
+    .contact-banner {
+      background: var(--background-dark-grey);
+      border-color: var(--border-color);
+      box-shadow: none;
+      color: var(--font-light-color);
+    }
+    .contact-banner h2 { color: var(--white-color); }
+    .copy-email {
+      background: var(--background-dark-color);
+      border-color: var(--border-color);
+      color: var(--white-color);
+    }
+    .copy-email:hover, .copy-email:focus-visible, .copy-email.is-copied {
+      background: var(--background-light-color-2);
+      border-color: var(--primary-color);
+      color: var(--primary-color);
+      box-shadow: none;
+    }
+    .contact-banner :focus-visible { outline-color: var(--primary-color); }
+  }
   @media(prefers-reduced-motion: reduce) { .say-hello, .copy-email { transition: none; } .say-hello span { animation: none; } .say-hello:hover, .copy-email:hover { transform: none; } }
 `;

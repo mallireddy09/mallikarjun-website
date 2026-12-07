@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
 import useContentReveal from "../hooks/useContentReveal";
-import type { GalleryItem } from "../types/portfolio";
 import HomePage from "./HomePage";
 import CertificationsSection from "./CertificationsSection";
 import Skills from "../Components/Skills";
@@ -10,29 +9,12 @@ import ProjectsPage from "./ProjectsPage";
 import ContactPage from "./ContactPage";
 import Title from "../Components/Title";
 import AnimatedSection from "../Components/AnimatedSection";
-import ExternalLink from "../Components/ExternalLink";
 import OrganizationTimeline from "../Components/OrganizationTimeline";
 import { SECTIONS, resolveSectionId } from "../data/sections";
 import { ABOUT_PARAGRAPHS, ENGINEERING_PRINCIPLES } from "../data/profile";
 import experience, { education } from "../data/experience";
-import { blogs } from "../data/certification";
 import { scrollToSection } from "../helper/navigation";
-import { MainLayout, InnerLayout, liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
-
-function GallerySection({ title, items, altPrefix }: { title: string; items: readonly GalleryItem[]; altPrefix: string }) {
-  const [selected, setSelected] = useState<number | null>(null);
-  return <MainLayout>
-    <Title title={title} span={title} animated />
-    <InnerLayout>
-      <GridGalleryStyled data-gallery={altPrefix}>
-        {items.map(item => <ExternalLink key={item.id} href={item.link} aria-label={`${item.title} (opens in a new tab)`} className={`gallery-item${selected === item.id ? " is-selected" : ""}`} onClick={() => setSelected(item.id)}>
-          {item.image ? <div className="image"><img src={item.image} alt="" loading="lazy" /></div> : <div className="text-card"><span className="issuer">{item.by}</span>{(item.month || item.date) && <span className="issued">{[item.month, item.date].filter(Boolean).join(" ")}</span>}</div>}
-          <h3 className="title">{item.title}</h3>
-        </ExternalLink>)}
-      </GridGalleryStyled>
-    </InnerLayout>
-  </MainLayout>;
-}
+import { MainLayout, liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
 
 export function pathToSectionId(pathname: string) {
   if (!pathname || pathname === "/") return "home";
@@ -81,7 +63,7 @@ export default function PortfolioPage() {
           : id === "projects" ? <ProjectsPage /> : id === "skills" ? <MainLayout><Skills /></MainLayout>
           : id === "certifications" ? <CertificationsSection />
           : id === "education" ? <OrganizationTimeline title="Education" listLabel="Schools" groups={education} />
-          : id === "blogs" ? <GallerySection title="Blogs" items={blogs} altPrefix="blog" /> : <ContactPage />}
+          : <ContactPage />}
       </section>)}
     </PortfolioStyled>
   );
@@ -101,16 +83,6 @@ const AboutStyled = styled.section`
   }
   @media screen and (max-width: 900px) { .about-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
   @media screen and (max-width: 480px) { .highlights-card { padding: 1.25rem; } }
-`;
-const GridGalleryStyled = styled.div`
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: stretch;
-  .gallery-item { ${liquidGlassSurface} display: flex; flex-direction: column; min-width: 0; padding: 14px; border-radius: 22px; color: var(--white-color); transition: transform .25s, border-color .25s, box-shadow .25s; &:hover, &:focus-visible, &.is-selected { ${liquidGlassSelected} } &:hover { transform: translateY(-3px); } &:active { transform: translateY(-1px) scale(.995); } }
-  .image { width: 100%; aspect-ratio: 16 / 10; border-radius: 14px; overflow: hidden; background: #fff; img { display: block; width: 100%; height: 100%; object-fit: contain; } }
-  .title { font-size: 17px; line-height: 1.45; font-weight: 600; color: inherit; padding: 18px 6px 8px; }
-  .text-card { min-height: 130px; display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 24px 16px; border-radius: 14px; background: var(--background-light-color-2); }
-  .issuer { color: var(--primary-color); font-size: 16px; font-weight: 700; } .issued { color: var(--font-light-color); font-size: 15px; }
-  @media(max-width: 900px) { gap: 1.25rem; } @media(max-width: 600px) { grid-template-columns: 1fr; gap: 16px; .gallery-item { padding: 10px; } .title { padding: 16px 8px 10px; } }
-  @media(prefers-reduced-motion: reduce) { .gallery-item { transition: none; } .gallery-item:hover, .gallery-item:active { transform: none; } }
 `;
 const PortfolioStyled = styled.div`
   width: 100%; max-width: 100%; overflow-x: clip; .scroll-reveal-pending { opacity: 0; } @media (prefers-reduced-motion: reduce) { .scroll-reveal-pending { opacity: 1; } }
