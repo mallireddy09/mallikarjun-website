@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const timelines = [
-  { id: "experience", title: "Experience", list: "Employers", dates: 11 },
+  { id: "experience", title: "Experience", list: "Employers", dates: 6 },
   { id: "education", title: "Education", list: "Schools", dates: 2 },
 ];
 
@@ -20,9 +20,9 @@ for (const timeline of timelines) {
         const { top, bottom, left, right } = row.querySelector(selector)!.getBoundingClientRect();
         return { top, bottom, left, right };
       };
-      const pairs = [...list.querySelectorAll(".timeline-row:has(> .timeline-date)")].map(row => ({
+      const pairs = [...list.querySelectorAll(".timeline-row:has(.timeline-date)")].map(row => ({
         title: measure(row, ".timeline-name, h4"),
-        date: measure(row, ".timeline-date"),
+        date: measure(row, ".timeline-meta, .timeline-date"),
       }));
       const clipped = [...list.querySelectorAll("h3, h4, p")].some(node => {
         const rect = node.getBoundingClientRect();
@@ -55,14 +55,41 @@ for (const timeline of timelines) {
   });
 }
 
+test("experience date disclosures work by keyboard and touch without hiding role descriptions", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./#experience");
+  const section = page.locator("#experience");
+  const trigger = section.getByRole("button", { name: /exact dates for University at Buffalo/ });
+  const date = section.getByText("Oct 7, 2023 – Feb 23, 2024", { exact: true });
+  const note = section.getByText("Student Assistant (Campus Dining & Shops)", { exact: true });
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(date).toHaveCount(0);
+  await expect(note).toBeVisible();
+
+  if (isMobile) await trigger.tap();
+  else await trigger.press("Enter");
+  await expect(trigger).toHaveAttribute("aria-expanded", "true");
+  await expect(date).toBeVisible();
+  await expect(section.getByText("Break between roles: Feb 24, 2024 – Aug 25, 2024")).toBeVisible();
+
+  if (isMobile) await trigger.tap();
+  else await trigger.press("Space");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(date).toHaveCount(0);
+  await expect(note).toBeVisible();
+});
+
 test("education and experience follow the existing light and dark portfolio accents", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const role = page.locator("#experience").getByRole("heading", { name: "Data Engineer II", exact: true });
   const degree = page.locator("#education").getByRole("heading", { name: "Master of Science in Data Science", exact: true });
+  const experienceSurface = page.locator("#experience > div");
   await expect(role).toHaveCSS("color", "rgb(75, 156, 255)");
   await expect(degree).toHaveCSS("color", "rgb(75, 156, 255)");
+  await expect(experienceSurface).toHaveCSS("background-color", "rgb(10, 10, 15)");
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expect(role).toHaveCSS("color", "rgb(8, 105, 218)");
   await expect(degree).toHaveCSS("color", "rgb(8, 105, 218)");
+  await expect(experienceSurface).toHaveCSS("background-color", "rgb(248, 249, 252)");
 });

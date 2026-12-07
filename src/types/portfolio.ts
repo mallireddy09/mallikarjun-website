@@ -6,8 +6,9 @@ export interface TimelineGroup {
   organization: Company;
   period?: string;
   details: readonly [TimelineDetail, ...TimelineDetail[]];
+  employment?: { current: boolean; breakNotes: readonly string[] };
 }
-export interface GalleryItem { id: number; title: string; link: string; image?: string; by?: string; month?: string; date?: string; }
-export interface Project { preview?: "finance" | "rocket"; id: number; category: string; image: string; title: string; github?: string; demo?: string; store?: string; }
+export type ProjectPreviewData = { kind: "finance" } | { kind: "rocket"; image: string };
+export interface Project { id: number; category: string; title: string; url: string; preview: ProjectPreviewData; }
 export interface Skill { label: string; url: string; }
 export interface SkillSection { heading: string; categories: { label: string; items: Skill[] }[]; }

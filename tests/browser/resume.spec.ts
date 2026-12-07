@@ -69,16 +69,18 @@ test("resume icon previews the first PDF page on hover and keyboard focus", asyn
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
 });
 
-test("opening Resume and returning preserves the chosen theme without reloading", async ({ page, isMobile }) => {
+test("opening Resume and returning preserves the theme and desktop drawer without reloading", async ({ page, isMobile }) => {
   let documentRequests = 0;
   page.on("request", request => {
     if (request.isNavigationRequest() && request.resourceType() === "document") documentRequests++;
   });
+  if (!isMobile) await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const html = page.locator("html");
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expect(html).toHaveClass("light-theme");
+  if (!isMobile) await page.getByRole("button", { name: "Close menu", exact: true }).click();
 
   const resume = page.getByRole("link", { name: "Resume", exact: true });
   if (isMobile) await resume.tap(); else await resume.click();
@@ -88,6 +90,7 @@ test("opening Resume and returning preserves the chosen theme without reloading"
   await page.getByRole("link", { name: "Back to portfolio" }).click();
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
   await expect(html).toHaveClass("light-theme");
+  if (!isMobile) await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
   expect(documentRequests).toBe(1);
 });
 
@@ -114,6 +117,16 @@ test("resume logo opens the full document and downloads the exact original PDF",
     expect(await canvas.evaluate(hasDocumentInk)).toBe(true);
     const box = (await canvas.boundingBox())!;
     expect(box.height / box.width).toBeCloseTo(841.89 / 595.276, 2);
+    const { width, height, dpr } = await canvas.evaluate((sheet: HTMLCanvasElement) => ({
+      width: sheet.width, height: sheet.height, dpr: Math.min(window.devicePixelRatio, 2),
+    }));
+    expect(width).toBe(Math.ceil(Math.min(box.width, 860) * dpr));
+    expect(height / width).toBeCloseTo(841.89 / 595.276, 2);
+    if (isMobile) {
+      const previousWidth = 860 * dpr;
+      const previousPixels = previousWidth * Math.ceil(previousWidth * 841.89 / 595.276);
+      expect(width * height).toBeLessThan(previousPixels / 2);
+    }
   }
   expect(await page.evaluate(() => window.document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
 
@@ -128,11 +141,34 @@ test("resume logo opens the full document and downloads the exact original PDF",
     readFile(new URL("../../src/data/Mallikarjun_Resume.pdf", import.meta.url)),
   ]);
   expect(actual.equals(original)).toBe(true);
+  await expect(page.locator(".resume-topbar").getByRole("link")).toHaveCount(2);
   expect(errors).toEqual([]);
 
   await page.getByRole("link", { name: "Back to portfolio" }).click();
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
   await expect(resume).toBeVisible();
+});
+
+test("a wider viewport upgrades the canvas and preserves the print layout", async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.setViewportSize({ width: 400, height: 800 });
+  await page.goto("./resume/");
+  const sheets = page.getByRole("region", { name: "Resume document" }).getByRole("figure");
+  await expect(sheets).toHaveCount(3);
+  const firstCanvas = sheets.first().locator("canvas");
+  const originalWidth = await firstCanvas.evaluate(canvas => (canvas as HTMLCanvasElement).width);
+
+  await page.setViewportSize({ width: 1_100, height: 800 });
+  await expect.poll(() => firstCanvas.evaluate(canvas => (canvas as HTMLCanvasElement).width)).toBe(860);
+  expect(860).toBeGreaterThan(originalWidth);
+  expect(await firstCanvas.evaluate(hasDocumentInk)).toBe(true);
+
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("link", { name: "Download Resume" })).toBeHidden();
+  await expect(sheets).toHaveCount(3);
+  await expect(sheets.first()).toHaveCSS("break-inside", "avoid");
+  await expect(sheets.nth(1)).toHaveCSS("break-before", "page");
+  await expect(sheets.nth(2)).toHaveCSS("break-before", "page");
 });
 
 test("the links printed on the resume can be opened by mouse, touch, and keyboard", async ({ page, context, isMobile }) => {

@@ -1,120 +1,76 @@
-# Implicit Invariants, Formal Proofs, and Counterexamples
+# Invariants and coverage audit
 
-This document catalogs the implicit invariants discovered across the portfolio codebase, presents their formal mathematical proofs or concrete counterexamples, and records the fixes verified by `src/property.test.tsx`.
+Baseline: `55fa6d4` (45 reachable commits). Proofs below state their input domains. The coverage map records test assertions, not exhaustive coverage of undocumented bugs or arbitrary browser state.
 
----
+## Finance: exact apportionment vs. JavaScript
 
-## 1. Largest-Remainder Quota & Pie Conservation Invariant (`src/data/projectDemo.ts`)
+**Proof in exact arithmetic.** For a nonempty vector of nonnegative amounts with total $S>0$, let $q_i=100a_i/S$, $f_i=\lfloor q_i\rfloor$, and $r_i=q_i-f_i$. The number of leftover points $R=100-\sum f_i=\sum r_i$ is an integer in $[0,k-1]$. If $R>0$, more than $R$ remainders are positive (each is less than one). Incrementing the $R$ largest remainders thus yields a sum of exactly 100 and assigns each entry its floor or ceiling. If $a_i>a_j$, either $f_i>f_j$ and $i$ cannot finish lower, or the floors tie and $r_i>r_j$, so $j$ cannot receive a point without $i$ also receiving one. Exact remainder ties can be broken by original index.
 
-### Implicit Invariant
-Given $k \ge 1$ category amounts $a = (a_1, \dots, a_k) \in \mathbb{R}_{\ge 0}^k$, the displayed integer percentages $p = (p_1, \dots, p_k) \in \mathbb{Z}_{\ge 0}^k$ must satisfy:
-1. **Exact Conservation**: $\sum_{i=1}^k p_i = 100$.
-2. **Quota Rule**: For $S = \sum_{i=1}^k a_i > 0$ and exact quota $q_i = 100 \frac{a_i}{S}$, $\lfloor q_i \rfloor \le p_i \le \lceil q_i \rceil$ (hence $|p_i - q_i| < 1$).
-3. **Monotonicity**: $a_i > a_j \implies p_i \ge p_j$.
+**`Number` behavior.** [`largestRemainderPercentages`](../src/data/projectDemo.ts) sorts computed floating-point remainders, using original index only when those compare equal. In particular:
 
-### Counterexample Found (When $S = 0$)
-In the original implementation:
-```ts
-const exact = selectedRows.map(row => row.amount / spent * 100);
-```
-When $S = \text{spent} = 0$ (e.g., `expenses = [0, 0, 0, 0]`), `0 / 0 * 100` evaluates to `NaN`, `percentages` becomes `[NaN, NaN, NaN, NaN]`, `remaining` becomes `NaN`, and $\sum p_i = \text{NaN} \ne 100$.
-- **Fix**: `largestRemainderPercentages` guards `if (total <= 0 || amounts.length === 0) return amounts.map((_, i) => (i === 0 ? 100 : 0));`.
+- `[1, 1 + Number.EPSILON, 20]` returns `[5, 4, 91]`: the larger second amount gets fewer points. Exact arithmetic gives `[4, 5, 91]`.
+- `[1, 1, 10]` returns `[8, 8, 84]` instead of `[9, 8, 83]` under the exact index tie rule.
+- `[Number.MAX_VALUE, Number.MAX_VALUE]` overflows the total and throws when the allocation runs out of ranked entries. `[NaN, 1]` returns `[NaN, NaN]`.
+- `[]` returns `[]`; a nonempty vector with zero total after clamping (e.g. `[0, 0]`) assigns all 100 points to the first entry. Neither case has positive-total quotas.
 
-### Formal Proof (for $S > 0$)
-Let $q_i = 100 \frac{a_i}{S}$, $f_i = \lfloor q_i \rfloor$, and $r_i = q_i - f_i \in [0, 1)$.
-1. Since $\sum_{i=1}^k q_i = 100 \frac{\sum_{i=1}^k a_i}{S} = 100$, we have:
-   $$R = 100 - \sum_{i=1}^k f_i = \sum_{i=1}^k (q_i - f_i) = \sum_{i=1}^k r_i.$$
-2. Because $f_i \in \mathbb{Z}$, $R = 100 - \sum_{i=1}^k f_i$ is an integer. Moreover, since $0 \le r_i < 1$ for all $i \in \{1, \dots, k\}$,
-   $$0 \le \sum_{i=1}^k r_i < k \implies R \in \{0, 1, \dots, k - 1\}.$$
-3. Sorting indices by descending $r_i$ (with deterministic tie-breaking by index) and incrementing the top $R$ floor values by $1$ yields:
-   $$\sum_{i=1}^k p_i = \sum_{i=1}^k f_i + R = 100.$$
-4. For any incremented index, $r_i > 0 \implies q_i > f_i \implies p_i = f_i + 1 = \lceil q_i \rceil$. For any non-incremented index, $p_i = f_i = \lfloor q_i \rfloor$. Thus $\lfloor q_i \rfloor \le p_i \le \lceil q_i \rceil$ and $|p_i - q_i| < 1$.
-5. If $a_i > a_j$, then $q_i > q_j$. Either $f_i \ge f_j + 1$ (so $p_i \ge f_i \ge f_j + 1 \ge p_j$), or $f_i = f_j$ and $r_i = q_i - f_i > q_j - f_j = r_j$ (so if $j$ receives $+1$, $i$ also receives $+1$, giving $p_i \ge p_j$). $\blacksquare$
+**Shipped demo.** Friends, Groups, and Activity spend 1,440, 1,520, and 1,525 dollars respectively. Each snapshot has four small integer records; Friends lists each once, Groups partitions them by group, and Activity relabels the same group sums. Thus each screen reconciles to `spent = balance = income - saved` with exact integer arithmetic for these fixtures. The selected rows drive both the legend (respectively `[62, 18, 6, 14]`, `[60, 21, 19]`, `[58, 15, 27]`) and the pie. Ideal angles sum to $2\pi$ because row amounts sum to positive `spent`; the SVG computes floating-point endpoints from amounts, not rounded percentages. This is a demo reconciliation, not a general or double-entry ledger guarantee. For example, `buildMoneyFrame` only builds records from the first four expenses, even though it returns the entire input expense array.
 
----
+The phone tab stays in `{0, 1, 2}`: the fast path truncates a nonnegative product below the signed 32-bit limit; the finite fallback uses a nonnegative remainder and nonfinite times select tab zero. This is an index-safety claim, not exact real-valued timing at every `Number` boundary.
 
-## 2. Double-Entry Ledger Conservation & Tab Indexing Invariant (`src/data/projectDemo.ts`)
+## Flight: smooth model, stepped outputs
 
-### Implicit Invariant
-For all timestamps $t \in \mathbb{R}$:
-1. `phoneDemoTab(t)` $\in \{0, 1, 2\}$.
-2. $\text{spent} = \sum_{i=1}^4 \text{expenses}_i = \text{balance} = \text{income} - \text{saved}$.
-3. Every screen $s \in \{\text{friends}, \text{groups}, \text{activity}\}$ satisfies $\sum_{r \in s} r.\text{amount} = \text{spent}$.
-4. The pie wedge angles $\Delta \theta_i = 2\pi \frac{\text{pie}_i.\text{amount}}{\text{spent}}$ partition $[-\frac{\pi}{2}, \frac{3\pi}{2}]$ with $\sum_i \Delta \theta_i = 2\pi$.
+In the exact-real model of [`flightFrame`](../src/data/projectDemo.ts), phase progress is time modulo 16,000 ms divided by 16,000, so the model repeats every 16 s. For $E(u)=(1-\cos(\pi u))/2$, the endpoints are 0 and 1 and $E'(u)=(\pi/2)\sin(\pi u)$ is zero at both ends. Ascent uses $E$ over progress `0.12–0.35`, descent uses $1-E$ over `0.48–0.85`, and the other spans have constant height. Values and first derivatives match at all joins, including the loop seam at ground level. Hence ideal altitude is $C^1$, lies in `[0, 1280]` metres, and its unrounded vertical speed in metres per second is continuous.
 
-### Counterexample Found (Negative / Non-Finite `time`)
-In the original implementation:
-```ts
-export function phoneDemoTab(time: number) {
-  return Math.floor(time / PHONE_SCREEN_DURATION) % PHONE_DEMO_TABS.length;
-}
-```
-For `time = -1`, `Math.floor(-1 / 4200) % 3 === -1`, so `MONEY_FRAMES[phoneDemoTab(-1)]` is `undefined` and `moneyFrame(-1)` throws `TypeError`.
-- **Fix**: Euclidean modulo with finiteness guard:
-  `((Math.floor(time / PHONE_SCREEN_DURATION) % TAB_COUNT) + TAB_COUNT) % TAB_COUNT`.
+The JS function normalizes negative times and starts nonfinite inputs at zero. Fractional repetition is only approximate at ordinary magnitudes (e.g. the returned progress differs for `0.1` and `16000.1`); large shifts can lose input precision. `ceil` altitude and rounded speed are stepped telemetry, and phase, progress at replay, and engine are not continuous. Smoke is bounded by `[0, 0.8]` but jumps from 0 to 0.8 at liftoff and from a left-hand limit of 0.8 to 0 at touchdown. The tests sample bounded integer timestamp shifts and neighborhoods of phase boundaries; they do not prove full-frame periodicity for every `Number`.
 
-### Formal Proof of Group Aggregation Conservation
-Let $R = \{1, 2, 3, 4\}$ be the record indices and $\sim$ be the equivalence relation $i \sim j \iff \text{group}(i) = \text{group}(j)$. Because the quotient set $R / {\sim}$ partitions $R$ into disjoint equivalence classes $G_1, \dots, G_m$:
-$$\sum_{g \in \text{groups}} g.\text{amount} = \sum_{c=1}^m \sum_{i \in G_c} \text{expenses}_i = \sum_{i \in R} \text{expenses}_i = \text{spent}. \quad \blacksquare$$
+## Skill sphere: projection and timer bounds
 
----
+In the exact model of [`sphere.ts`](../src/helper/sphere.ts), initialization gives $x^2+z^2=1-y^2$; each plane rotation is orthogonal, so it preserves length. For finite positive canvas dimensions $W,H$ and a unit-sphere point, put $P=cW$ with $c\in\{0.8,1.2\}$ and $G=\min(W,H)/3.2$. The denominator of $P/(P+zG)$ is at least $0.4875W>0$. Writing the scale as $1/(1+zG/P)$ shows the global ideal bounds are $0.8/(0.8+0.3125)\approx0.7191$ and $0.8/(0.8-0.3125)\approx1.6410$. Both extrema use the `0.8` branch with $H\ge W$ and $z=\pm1$. These bounds concern perspective scale before draw scaling; they do not bound floating-point drift over an unbounded run.
 
-## 3. Rocket Kinematics, $C^1$ Smoothness & Periodicity Invariant (`src/data/projectDemo.ts`)
+For finite offsets within the measured canvas, both mouse-driven speed magnitudes start at most `0.025`. Dividing by `1.3` until both are at most `0.0007` takes at most $\lceil\log(0.025/0.0007)/\log(1.3)\rceil=14$ decay calls, including the synchronous first call on mouse-out. That leaves at most 13 queued 200 ms waits in an uninterrupted slowdown (2.6 s nominal, not a wall-clock deadline). This bounds the slowdown timer, not the animation loop or offsets outside the canvas.
 
-### Implicit Invariant
-For all $t \in \mathbb{R}$ and period $T = \text{FLIGHT\_DURATION} = 16000\text{ ms}$:
-1. **Periodicity**: $\forall k \in \mathbb{Z},\; \text{flightFrame}(t + k T) = \text{flightFrame}(t)$.
-2. **Bounds**: $p \in [0, 1)$, $h(p) \in [0, 1]$, $\text{altitude} \in [0, H_{\max}]$, $\text{smoke} \in [0, 0.8]$.
-3. **$C^1$ Smoothness**: $h(t)$ is continuously differentiable across all phase boundaries $p \in \{0.12, 0.35, 0.48, 0.85\}$, and $v(t) = H_{\max} \frac{dh}{dt}$ is continuous ($C^0$) everywhere on $\mathbb{R}$.
+## Hero preview: containment, not universal clearance
 
-### Counterexample Found (Negative `time`)
-In the original implementation, `progress = time % FLIGHT_DURATION / FLIGHT_DURATION` produced `progress = -0.0625 < 0` for `time = -1000`, violating both $p \in [0, 1)$ and periodicity $\text{flightFrame}(-1000) \ne \text{flightFrame}(15000)$.
-- **Fix**: Euclidean modulo `normalized = ((time % FLIGHT_DURATION) + FLIGHT_DURATION) % FLIGHT_DURATION`.
+For ordinary finite viewport and ordered DOM rectangle coordinates, a non-null [`computeHeroPreviewRegion`](../src/hooks/useHeroPreviewRegion.ts) result stays inside the 16 px viewport inset and is at least `180 × 100` px. Both the preferred rectangle and the inset fallback check those dimensions. For a provided trigger, the strict overlap check detects positive-area overlap with the trigger expanded by 12 px. When it finds one, the replacement keeps the valid horizontal extent and ends at or above the padded trigger's top, or starts at or below its bottom; an undersized split is rejected. Therefore no returned rectangle overlaps the padded trigger with positive area.
 
-### Formal Proof of $C^1$ Continuity
-With $\text{ease}(u) = \frac{1 - \cos(\pi u)}{2}$ on $u \in [0, 1]$:
-- $\text{ease}(0) = 0$, $\text{ease}(1) = 1$, and $\text{ease}'(u) = \frac{\pi}{2} \sin(\pi u)$, which vanishes at both endpoints: $\text{ease}'(0) = \frac{\pi}{2}\sin(0) = 0$ and $\text{ease}'(1) = \frac{\pi}{2}\sin(\pi) = 0$.
-- By the chain rule on ascent $p \in [0.12, 0.35)$ with $u(t) = \frac{t/T - 0.12}{0.23}$:
-  $$v(t) = H_{\max} \frac{d}{dt}\text{ease}(u(t)) = H_{\max} \frac{\pi}{2 \cdot 0.23 \cdot (T / 1000)} \sin(\pi u(t)),$$
-  which satisfies $\lim_{p \to 0.12^+} v = 0 = \lim_{p \to 0.12^-} v$ and $\lim_{p \to 0.35^-} v = 0 = \lim_{p \to 0.35^+} v$.
-- On descent $p \in [0.48, 0.85)$ with $w(t) = \frac{t/T - 0.48}{0.37}$ and $h = 1 - \text{ease}(w)$:
-  $$v(t) = -H_{\max} \frac{\pi}{2 \cdot 0.37 \cdot (T / 1000)} \sin(\pi w(t)),$$
-  which vanishes at $w = 0$ ($p = 0.48$) and $w = 1$ ($p = 0.85$). Thus $h \in C^1(\mathbb{R})$ and $v \in C^0(\mathbb{R})$. $\blacksquare$
+The proof allows shared edges; it does not guarantee sidebar, diagram, or text clearance (the fallback can ignore those constraints), or that every feasible preview will be returned. The tests assert a positive narrow split at 320×568 and the exact minimum fallback size, so an implementation that always returns `null` fails.
 
----
+## Employment: inclusive UTC intervals
 
-## 4. $SO(3)$ Unit-Sphere, Perspective Positivity & Slowdown Termination (`src/helper/sphere.ts`)
+[`employmentDates.ts`](../src/helper/employmentDates.ts) takes a nonempty finite list of canonical `YYYY-MM-DD` UTC dates with inclusive endpoints. Finite dates round-trip through ISO formatting and must have `end >= start`. Four-digit years keep the finite millisecond values, differences and one-day increments well inside the exact integer range of `Number`. A `null` end alone represents $+\infty$.
 
-### Implicit Invariant
-1. Every point $p_i = (x_i, y_i, z_i)$ lies on the unit sphere $S^2$: $x_i^2 + y_i^2 + z_i^2 = 1$.
-2. The perspective scale factor $\text{scaleProjected} = \frac{P}{P + z_i R_g}$ is strictly positive and finite.
-3. The mouse-out velocity decay $V^{(k+1)} = V^{(k)} / 1.3$ terminates in at most $14$ ticks.
+**Sweep proof.** Sort by start day and maintain the maximum end $L$ seen so far. For the next start $s$, if $s\le L+1$ day, the next interval overlaps or touches the rightmost covered run on the day grid. If $s>L+1$ day, exactly `[L + 1 day, s − 1 day]` is newly known uncovered: all earlier intervals end by $L$, and sorted future starts cannot fill it. Updating $L$ to the larger end preserves the invariant; once $L=+\infty$ no later gap is possible. The summary spans the earliest start through the maximum end; it is not a claim of continuous employment.
 
-### Counterexamples Found
-1. When `SAMPLES === 1`, `1 - (i / (SAMPLES - 1)) * 2` divided `0 / 0 = NaN`.
-2. When an `<svg>` element had $0$ children, `svg.children[0].tagName` threw `TypeError`.
-- **Fixes**: `const y = SAMPLES > 1 ? 1 - (i / (SAMPLES - 1)) * 2 : 0;` and `first?.tagName === "g"`.
+[`experience.ts`](../src/data/experience.ts) retains exact source dates and role order. The employer summary formats month/year, while disclosure shows the original endpoints at day precision and any enabled break notes. Microsoft suppresses its computed one-day break note; Buffalo displays its gap. `Present`/`current` represents an open-ended source record, not an as-of-now check. The era-less display is intended for ordinary CE employment years: ISO year `0000` otherwise formats indistinguishably from `0001` with the current formatter. A bounded calendar-day oracle tests overlap, duplication, ordering, and open ends around year and leap-day boundaries.
 
-### Formal Proof
-1. **Unit-Sphere Preservation**: Initially $y_i \in [-1, 1]$, $r_i = \sqrt{1 - y_i^2}$, $x_i = r_i \cos\theta_i$, $z_i = r_i \sin\theta_i$, so $x_i^2 + y_i^2 + z_i^2 = r_i^2(\cos^2\theta_i + \sin^2\theta_i) + y_i^2 = 1$. Each 2D Givens rotation $R_z(V_X), R_y(V_Y), R_x(V_Z) \in SO(3)$ is orthogonal ($\|R u\|_2 = \|u\|_2$), so $\|R_x(V_Z) R_y(V_Y) R_z(V_X) p_i\|_2 = 1$.
-2. **Perspective Denominator Positivity**: Since $W, H \ge 1$, $P = c W$ with $c \in \{0.8, 1.2\} \ge 0.8$, $R_g = \frac{\min(W, H)}{3.2} \le \frac{W}{3.2} = 0.3125 W$, and $z_i \in [-1, 1]$:
-   $$P + z_i R_g \ge 0.8 W - 0.3125 W = 0.4875 W > 0 \implies 0 < \frac{0.8}{1.1125} \le \text{scaleProjected} \le \frac{1.2}{1.2 - 0.3125} < 1.36.$$
-3. **Slowdown Termination Bound**: Since $|e.\text{offsetX} - W/2| \le W/2$ and $\text{MOUSE\_SPEED} = 0.05$, $|V^{(0)}| \le 0.025$. With $\text{MIN\_SPEED} = 0.0007$:
-   $$|V^{(k)}| = \frac{|V^{(0)}|}{1.3^k} \le 0.0007 \iff k \ge \frac{\ln(0.025 / 0.0007)}{\ln(1.3)} \approx 13.61 \implies k \le 14 \text{ steps } (2.8\text{ s}). \quad \blacksquare$$
+## Navigation, clipboard, and PDF lifecycle
 
----
+- **Navigation authority:** section links align and issue a router `replace` preserving search, basename, and router user state. The previous raw `replaceState(null, ...)` changed the browser URL without notifying the router and erased its state. An already-aligned replacement is consumed once at the matching router commit; Back/Forward visits are not skipped. A pending font callback checks lifecycle cancellation, pending alignment, and the original browser URL. A sidebar jump clamped at the bottom retains its explicit selection until the reader scrolls away or the route changes. The shared layout preserves the desktop drawer when returning from Resume. These guards concern the mounted app and valid section IDs, not all possible document history mutations.
+- **Clipboard ownership:** every click takes a new sequence number. Only the still-current attempt may publish either result; a later click or unmount invalidates earlier IDs. Therefore an out-of-order completion cannot overwrite the current result or extend its confirmation timer. The finite tests cover all four combinations of success and failure when the newer promise resolves first.
+- **PDF lifetime and geometry:** the active initial load displays an ordered prefix because it appends pages in document order after each completes. A failure may leave that prefix visible, while replaced or unmounted loads cannot append later. Clearing the active-task reference before awaiting disposal prevents duplicate destruction; the cancellation tests assert destruction before a stale task resolves. Screen canvases use the display width, capped at 860 CSS px and 2× DPR. A failed resize suppresses only that width; a different qualifying width can still upgrade the display without replacing already sharper pages. Browser printing on the preview reuses the screen canvases; for full-quality printing, download and print the byte-identical original PDF. Link rectangles are intersected with the sheet bounds, so accepted rectangles have positive area and positions within `[0%,100%]`. Canvas RGBA byte counts are estimates of backing storage, not total browser memory.
 
-## 5. Hero Preview Region Containment & Trigger Disjointness (`src/hooks/useHeroPreviewRegion.ts`)
+## Performance and deletion scope
 
-### Implicit Invariant
-Whenever `computeHeroPreviewRegion(viewport, text, icons, options)` returns $R \ne \text{null}$:
-1. $16 \le R.\text{left}$, $16 \le R.\text{top}$, $R.\text{left} + R.\text{width} \le W - 16$, $R.\text{top} + R.\text{height} \le H - 16$.
-2. $R.\text{width} \ge 180$ and $R.\text{height} \ge 100$.
-3. If `trigger` $T$ is given, $R \cap ([T.\text{left}-12, T.\text{right}+12] \times [T.\text{top}-12, T.\text{bottom}+12]) = \emptyset$.
+Measured separate before and after Vite production builds under `/mallireddy09/` using fresh Pixel 7 Chromium contexts. The probe decoded and fetched the selected URLs of the eight certificate thumbnails and two rocket images, then loaded all three Resume canvases.
 
-### Counterexample Found
-When `right - left < 180` on a narrow screen (`W >= 212`), `next` fell back to `{ left: 16, top: 16, width: W - 32, height: H - 32 }`, but the subsequent `trigger` split used `right - left` (`< 180`) instead of `next.width`, causing `next.width < 180` to discard valid split regions, and `W < 212` without a trigger returned a region with `width < 180`.
-- **Fix**: Guard fallback with `W - 32 >= 180 && H - 32 >= 100` and compute `above`/`below` splits using `next.left` and `next.width`.
+- **Preview response bodies:** 4,074,444 → 223,912 bytes (94.5% less). Original certificate PNGs remain the artwork-link destinations, and original public artwork URLs are preserved.
+- **Mobile Resume canvas storage:** 50,217,120 → 10,224,576 estimated RGBA bytes (79.6% less), computed as `width × height × 4` per canvas. Each page's backing dimensions changed from `1720 × 2433` to `776 × 1098` in the probe.
+- **Removal:** the runtime module graph did not support deleting half the source. The changes remove unused project fallbacks and references, duplicate/unused font requests, and unused style or data fields without deleting shipped public asset URLs. The initial audit, before the review follow-ups, added a net 170 lines to tracked non-test `src/`. The measurements are not end-to-end load-time or frame-rate claims.
 
-### Formal Proof
-When $R$ overlaps the 12px-expanded trigger $T_{+12}$, `above` has vertical interval $[16, \min(H-16, T.\text{top}-12)]$ (strictly above $T.\text{top}-12$) and `below` has vertical interval $[\max(16, T.\text{bottom}+12), H-16]$ (strictly below $T.\text{bottom}+12$). Both are vertically disjoint from $(T.\text{top}-12, T.\text{bottom}+12)$, and the final guard `if (next.width < 180 || next.height < 100) next = null` guarantees minimum dimensions and positive height. $\blacksquare$
+## Coverage map
+
+- **App shell and navigation:** `App.test.tsx`, `PortfolioPage.test.tsx`, `navigation.test.ts`, and browser `layout`, `controls`, and `navigation-icons` cover drawer defaults, focus and dismissal, section ordering, representative legacy and unknown URLs, path/query preservation, and selected font-alignment and reduced-motion cases.
+- **Content and accessibility:** `PortfolioPage.test.tsx`, `employmentDates.test.ts`, and browser `experience`/`certifications` cover shipped content, disclosures, invalid/reversed dates, leap-year gaps, responsive layout and theme; `ProjectsPage.test.tsx`, `Skills.test.tsx`, `Title.test.tsx`, and `useContentReveal.test.tsx` cover representative links, filters, headings and reveal behavior.
+- **Interactive/media:** browser `pipeline`, `pipeline-artwork`, `modal-scroll`, `mobile-previews`, `profile-previews`, `company-previews`, `portrait`, `particles`, and `project-previews` sample mouse, touch, keyboard, viewport, animation and modal behavior. Colocated component, sphere, demo and playback suites check individual contracts against fixtures and mocked clocks/observers.
+- **Contact and Resume:** `ContactPage.test.tsx` and browser `contact` cover the email fallback, copy feedback, timeout, and out-of-order result ownership; `ResumePage.test.tsx`, `ResumePdfViewer.test.tsx`, and browser `resume` cover the route, PDF sizing, ordered partial results, supported links, teardown, and exact download bytes. Browser `certifications` distinguishes the delivered thumbnails from the full artwork links; project tests exercise both image load orders and readiness reset.
+- **Build, assets and deployment:** `publicAsset.test.ts` and browser `security` cover representative asset URLs and production CSP behavior under the deployment base. The Pages workflow also runs dependency audit, typecheck, unit tests and the production build before browser checks. Browser projects are desktop Chrome and Pixel 7 emulation on Chromium; they do not cover Safari, Firefox, physical devices or actual Pages deployment configuration. Static content and imported assets are exercised selectively, not independently verified.
+
+## Historical fix coverage
+
+The original [`property.test.tsx`](../src/property.test.tsx) labels mix direct regressions, later implementations of older contracts, and sampled behavior. The drawer checks now use a smaller fixture in `App.test.tsx` instead of running the complete animated portfolio for each action.
+
+- **Routing, asset base, filters (`#1`, `#3`, `#5`, `#8`):** the tests check accepted section IDs and alias, rejected inputs, first path segment extraction, scroll options and path/query preservation, category filtering/order, and public asset base joining. `6865215`, `6a0c4d8`, and `a8229e3` provide route/filter lineage; `fe611e6` moved the build to Vite and `bda263b` added `publicAsset`. These assertions do not recreate every change in those commits or prove redirect or deployment security.
+- **Sphere and alignment (`#2`, `#6`, `#7`):** `eccde07` fixed canvas sizing; the current test checks backing-buffer dimensions and noncompounding transform updates across sampled resize/DPR inputs. `015a534` fixed slowdown/lifecycle and font-aware deep links; the property tests sample bounded slowdown offsets and font readiness. `sphere.test.ts` covers lifecycle cleanup, and `PortfolioPage.test.tsx` separately tests unmount and newer-anchor cancellation, which the property case title names but its body does not exercise. The same commit's contact form validation is no longer a shipped workflow.
+- **UI interactions (`#4`, `#9`, `#10b`, `#10c`):** `App.test.tsx` checks drawer defaults, both directions at every focus position, and reopening before the old dismissal deadline. The suite also covers typed prefix/completion (`bda263b`), clipboard ordering and timeouts, and the modal scroll-lock fix from `0512b45` through browser tests.
+- **Previews and playback (`#11`, `#12`):** `aa147a2` changed company hover handling on touch, covered by `company-previews.spec.ts`; `d64fed5` changed mobile/profile and hero preview behavior, covered by `mobile-previews.spec.ts`, `profile-previews.spec.ts` and `pipeline.spec.ts`. The rectangle property instead samples the pure helper extracted and fixed by `9f968cc`; it checks returned shapes, not that feasible shapes are always found. `43c4f95` fixed project timer cleanup at pause, checked by `useProjectPlayback.test.tsx` and sampled playback transitions. `bb39ae7` and `e476579` fixed the test harness (media mocks and clock setup), not independent app regressions.
+- **Boundary fixes (`9f968cc`) and reuse (`2f6a396`):** additional cases check zero/empty percentages, negative and nonfinite finance/flight inputs, zero/one sphere sample and empty SVG fixtures, and all-zero chart bars. The narrow preview fallback/split guard is covered by the rectangle case above. Finance cache checks assert reference reuse and selected content, not runtime speed. These are finite samples; they do not cover the numerical counterexamples above, arbitrary event schedules, or every prior commit.

@@ -18,10 +18,10 @@ export default function CertificationsSection() {
     <AnimatedSection><h2>Certifications</h2></AnimatedSection>
     <InnerLayout>
       <ul data-gallery="certification" role="list" aria-label="Certificates">
-        {certificates.map(({ id, title, issuer, image, issuedOn, badge, verificationUrl }) => {
+        {certificates.map(({ id, title, issuer, image, thumbnail, issuedOn, badge, verificationUrl }) => {
           const viewLabel = badge ? "View badge" : "View certificate";
           return <li className="gallery-item" key={id}>
-            <img className="certificate-thumbnail" src={image} alt="" loading="lazy" decoding="async" />
+            <img className="certificate-thumbnail" src={thumbnail} alt="" loading="lazy" decoding="async" />
             <div className="certificate-details">
               <h3>{title}</h3>
               <p className="certificate-issuer">{issuer}</p>

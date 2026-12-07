@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "blogs", "contact"];
+const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "contact"];
 
 for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900, 1024, 1200, 1201, 1440, 1920]) {
   test(`section order and layout at ${width}px`, async ({ page }, testInfo) => {
@@ -85,6 +85,26 @@ test("all navigation links, drawer keyboard behavior, and theme switching", asyn
   await page.keyboard.press("Escape");
   await expect(page.locator("#site-sidebar")).toHaveAttribute("inert", "");
   await expect(page.getByRole("button", { name: "Open menu", exact: true })).toBeFocused();
+});
+
+test("Education stays selected when a tall viewport clamps the scroll jump", async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await page.evaluate(() => document.fonts.ready);
+  const height = await page.locator("#education").evaluate(section =>
+    Math.ceil(document.documentElement.scrollHeight - (section.getBoundingClientRect().top + scrollY) +
+      parseFloat(getComputedStyle(section).scrollMarginTop) + 60),
+  );
+  await page.setViewportSize({ width: 1440, height });
+
+  const education = page.locator('#site-sidebar a[href="#education"]');
+  await education.click();
+  await expect(page).toHaveURL(/#education$/);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(education).toHaveAttribute("aria-current", "location");
 });
 
 test("short portrait and landscape screens keep lower menu links reachable", async ({ page }, testInfo) => {

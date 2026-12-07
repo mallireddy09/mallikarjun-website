@@ -13,6 +13,7 @@ import Navigation from "./Components/Navigation";
 import PortfolioPage from "./Pages/PortfolioPage";
 import ResumePage from "./Pages/ResumePage";
 import { PROFILE } from "./data/profile";
+import { SectionAlignmentProvider } from "./helper/navigation";
 import { DESKTOP_QUERY } from "./styles/media";
 
 export default function App() {
@@ -20,10 +21,12 @@ export default function App() {
   useEffect(() => { document.documentElement.className = theme; }, [theme]);
   const toggleTheme = () => setTheme(previous => previous === "light-theme" ? "dark-theme" : "light-theme");
 
-  return <Routes>
-    <Route path={PROFILE.resume} element={<SiteLayout theme={theme} toggleTheme={toggleTheme} resumeOnly><ResumePage /></SiteLayout>} />
-    <Route path="/*" element={<SiteLayout theme={theme} toggleTheme={toggleTheme}><PortfolioPage /></SiteLayout>} />
-  </Routes>;
+  return <SectionAlignmentProvider>
+    <Routes>
+      <Route path={PROFILE.resume} element={<SiteLayout theme={theme} toggleTheme={toggleTheme} resumeOnly><ResumePage /></SiteLayout>} />
+      <Route path="/*" element={<SiteLayout theme={theme} toggleTheme={toggleTheme}><PortfolioPage /></SiteLayout>} />
+    </Routes>
+  </SectionAlignmentProvider>;
 }
 
 function SiteLayout({ children, theme, toggleTheme, resumeOnly = false }: {

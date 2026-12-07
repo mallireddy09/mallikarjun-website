@@ -2,10 +2,7 @@ import { act, fireEvent, render, renderHook, screen } from "@testing-library/rea
 import { useLayoutEffect } from "react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
-import App from "./App";
 import { getCachedFinanceRender } from "./Components/ProjectPreview";
-
-vi.mock("./Components/Particle", () => ({ default: () => null }));
 import PipelineExample from "./Components/PipelineExample";
 import StageTypedText from "./Components/StageTypedText";
 import ContactPage from "./Pages/ContactPage";
@@ -149,9 +146,11 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
       const candidate = rng.pick([...SECTIONS.map(s => s.id), "certification", "missing", "//evil", "__proto__"]);
 
       vi.stubGlobal("matchMedia", () => ({ matches: reducedMotion }));
-      window.history.replaceState(null, "", `${basePath}${query}${initialHash}`);
+      const historyState = { idx: i, usr: { ref: query }, key: `section-${i}` };
+      window.history.replaceState(historyState, "", `${basePath}${query}${initialHash}`);
 
       const ok = scrollToSection(candidate, { updateHash, behavior });
+      expect(window.history.state).toEqual(historyState);
       const resolved = resolveSectionId(candidate);
       if (!resolved) {
         expect(ok).toBe(false);
@@ -170,90 +169,24 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
     }
   });
 
-  test("Bug #4 & #10c (commits a096566, 1dd3a9d, 0512b45): Sidebar focus trap modulo cycle, breakpoint reset, and drawer reopen cancellation", () => {
-    vi.useFakeTimers();
-    const rng = createPrng(404);
-    let isDesktop = false;
-    let onMediaChange!: (e: Pick<MediaQueryListEvent, "matches">) => void;
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null);
-    vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
-    vi.stubGlobal("matchMedia", (q: string) => ({
-      get matches() { return q.includes("1201px") ? isDesktop : false; },
-      media: q,
-      onchange: null,
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-      addEventListener: vi.fn((_e: string, cb: typeof onMediaChange) => { if (q.includes("1201px")) onMediaChange = cb; }),
-      removeEventListener: vi.fn(),
-    }));
-    const { container, unmount } = render(<MemoryRouter><App /></MemoryRouter>);
-    const sidebar = container.querySelector<HTMLElement>("#site-sidebar")!;
-    for (const s of SECTIONS) {
-      const el = container.querySelector<HTMLElement>(`#${s.id}`);
-      if (el) el.scrollIntoView = vi.fn();
-    }
-
-    for (let step = 0; step < 80; step++) {
-      const action = rng.int(0, 5);
-      const menuBtn = container.querySelector<HTMLButtonElement>(".ham-burger-menu button")!;
-      const navOpen = sidebar.getAttribute("aria-hidden") === "false";
-
-      if (action === 0) {
-        fireEvent.click(menuBtn);
-      } else if (action === 1 && navOpen && !isDesktop) {
-        const items = [...sidebar.querySelectorAll<HTMLAnchorElement>("a[href]"), menuBtn];
-        const currentIdx = items.findIndex(el => el === document.activeElement);
-        const shiftKey = rng.next() < 0.5;
-        fireEvent.keyDown(window, { key: "Tab", shiftKey });
-        const expectedIdx = currentIdx < 0 ? (shiftKey ? items.length - 1 : 0) : (currentIdx + (shiftKey ? -1 : 1) + items.length) % items.length;
-        expect(items[expectedIdx]).toHaveFocus();
-      } else if (action === 2 && navOpen) {
-        fireEvent.keyDown(window, { key: "Escape" });
-        expect(sidebar).toHaveAttribute("aria-hidden", "true");
-      } else if (action === 3) {
-        isDesktop = !isDesktop;
-        act(() => onMediaChange({ matches: isDesktop }));
-        expect(sidebar).toHaveAttribute("aria-hidden", String(!isDesktop));
-      } else if (action === 4 && navOpen && !isDesktop) {
-        // Click a nav link (schedules 780ms close), then immediately close & reopen before 780ms:
-        fireEvent.click(sidebar.querySelector('a[href="#about"]')!);
-        fireEvent.click(menuBtn); // closes
-        fireEvent.click(menuBtn); // reopens
-        act(() => vi.advanceTimersByTime(900));
-        expect(sidebar).toHaveAttribute("aria-hidden", "false");
-      } else if (action === 5) {
-        const scrollY = rng.int(0, 1200);
-        Object.defineProperty(window, "scrollY", { value: scrollY, configurable: true });
-        fireEvent.scroll(window);
-        if (scrollY <= 64) {
-          expect(container.querySelector(".site-controls")).not.toHaveClass("is-hidden");
-        }
-      }
-
-      const openNow = sidebar.getAttribute("aria-hidden") === "false";
-      expect(sidebar.hasAttribute("inert")).toBe(!openNow);
-      expect(document.body.classList.contains("nav-open")).toBe(openNow && !isDesktop);
-    }
-    unmount();
-  });
-
   test("Bug #5 (commits 6a0c4d8, a8229e3): Project category filters partition projects and 'All' restores exact order", () => {
-    const rng = createPrng(505);
     vi.stubGlobal("IntersectionObserver", class { observe() {} unobserve() {} disconnect() {} });
     vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
     render(<ProjectsPage />);
     const categories = ["All", ...new Set(projects.map(p => p.category))];
+    const buttons = categories.map(name => screen.getByRole("button", { name }));
 
-    for (let i = 0; i < 60; i++) {
-      const chosen = rng.pick(categories);
-      fireEvent.click(screen.getByRole("button", { name: chosen }));
-      for (const cat of categories) {
-        expect(screen.getByRole("button", { name: cat })).toHaveAttribute("aria-pressed", String(cat === chosen));
+    for (const previous of buttons) {
+      for (const [index, chosen] of categories.entries()) {
+        fireEvent.click(previous);
+        fireEvent.click(buttons[index]);
+        buttons.forEach((button, position) => {
+          expect(button).toHaveAttribute("aria-pressed", String(position === index));
+        });
+        const expected = chosen === "All" ? projects : projects.filter(p => p.category === chosen);
+        const headings = screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
+        expect(headings).toEqual(expected.map(p => p.title));
       }
-      const expected = chosen === "All" ? projects : projects.filter(p => p.category === chosen);
-      const headings = screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent);
-      expect(headings).toEqual(expected.map(p => p.title));
     }
   });
 
@@ -423,7 +356,21 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
     }
   });
 
-  test("Bug #12 (commit 43c4f95): useProjectPlayback stops ticks synchronously in useLayoutEffect across random state transitions", () => {
+  test("a usable narrow preview is not discarded at the fallback boundary", () => {
+    const text = { left: 80, right: 220 };
+    const icons = { top: 250, bottom: 280 };
+    const trigger = { left: 100, right: 140, top: 250, bottom: 280 };
+    expect(computeHeroPreviewRegion({ width: 320, height: 568 }, text, icons, { trigger })).toEqual({
+      left: 16, top: 292, width: 288, height: 260,
+    });
+    const atMinimum = (width: number, height: number) =>
+      computeHeroPreviewRegion({ width, height }, { left: 16, right: width - 16 }, { top: 0, bottom: 0 });
+    expect(atMinimum(211, 132)).toBeNull();
+    expect(atMinimum(212, 131)).toBeNull();
+    expect(atMinimum(212, 132)).toEqual({ left: 16, top: 16, width: 180, height: 100 });
+  });
+
+  test.each([false, true])("Bug #12: stopping playback cannot publish a stale tick (animation frame: %s)", smooth => {
     vi.useFakeTimers();
     const rng = createPrng(1212);
     let hidden = false;
@@ -443,25 +390,31 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
     }));
 
     let wasRunning = false;
-    const { result, unmount } = renderHook(() => {
-      const playback = useProjectPlayback();
+    const { result, rerender, unmount } = renderHook(({ ready }) => {
+      const playback = useProjectPlayback(ready, smooth);
       useLayoutEffect(() => {
         if (wasRunning && !playback.running) vi.advanceTimersByTime(2000);
         wasRunning = playback.running;
       }, [playback.running]);
       return playback;
-    });
+    }, { initialProps: { ready: true } });
 
     let lastTime = 0;
-    for (let i = 0; i < 100; i++) {
+    for (let i = 0; i < 64; i++) {
       const isIntersecting = rng.next() < 0.6;
       hidden = rng.next() < 0.2;
       reduced = rng.next() < 0.2;
+      const ready = rng.next() < 0.85;
+      const beforeTransition = result.current.time;
       act(() => {
+        rerender({ ready });
         onVisibility([{ isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
         document.dispatchEvent(new Event("visibilitychange"));
         onMotion();
       });
+      const shouldRun = isIntersecting && !hidden && !reduced && ready;
+      expect(result.current.running).toBe(shouldRun);
+      if (!shouldRun && !reduced) expect(result.current.time).toBe(beforeTransition);
       const beforeAdvance = result.current.time;
       const dt = rng.int(1, 10) * 100;
       act(() => { vi.advanceTimersByTime(dt); });

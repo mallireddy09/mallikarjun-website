@@ -48,7 +48,6 @@ img, video, canvas, svg { max-width: 100%; }
 h1 { font-size: clamp(2rem, 5vw, 4rem); color: var(--white-color); font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; span { font-size: inherit; } }
 h2 { font-weight: 700; letter-spacing: -0.01em; }
 h5 { font-size: clamp(1.15rem, 2.5vw, 1.5rem); color: var(--white-color); font-weight: 600; span { font-size: inherit; } }
-h6 { color: var(--white-color); font-size: 1.2rem; padding-bottom: .6rem; font-weight: 600; }
 span { color: var(--primary-color); }
 p { line-height: 1.7; }
 .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1); will-change: opacity, transform; }

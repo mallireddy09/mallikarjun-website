@@ -34,6 +34,7 @@ test("the toolbar and viewer use the same PDF asset under a deployment base", ()
   expect(new URL(download.getAttribute("href")!, window.location.href).pathname).toMatch(/\.pdf$/);
   expect(download).toHaveAttribute("download", "Mallikarjun_Resume_1.pdf");
   expect(toolbar.getByRole("link", { name: "Back to portfolio" })).toHaveAttribute("href", "/portfolio");
+  expect(toolbar.getAllByRole("link")).toHaveLength(2);
   expect(document.title).toBe("Resume | Mallikarjun Reddy");
   unmount();
   expect(document.title).toBe(originalTitle);

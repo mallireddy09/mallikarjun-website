@@ -18,7 +18,8 @@ test("reduced motion overrides smooth scrolling without changing navigation", ()
 });
 
 test("section navigation keeps the repository path and query string", () => {
-  window.history.replaceState(null, "", "/mallireddy09/?ref=shared#home");
+  const state = { idx: 2, key: "current", usr: { source: "resume" } };
+  window.history.replaceState(state, "", "/mallireddy09/?ref=shared#home");
   document.body.innerHTML = '<section id="about"></section>';
   const target = document.getElementById("about")!;
   target.scrollIntoView = vi.fn();
@@ -26,12 +27,21 @@ test("section navigation keeps the repository path and query string", () => {
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   expect(window.location.pathname + window.location.search + window.location.hash)
     .toBe("/mallireddy09/?ref=shared#about");
+  expect(window.history.state).toEqual(state);
 });
 
 test.each(["missing", "//evil.example", "javascript:alert(1)", "__proto__", "about%3Cscript%3E"])("unrecognized section %s leaves the current URL intact", (id) => {
   window.history.replaceState(null, "", "/mallireddy09/#home");
   expect(scrollToSection(id)).toBe(false);
   expect(window.location.pathname + window.location.hash).toBe("/mallireddy09/#home");
+});
+
+test("a valid section without a target leaves the URL and entry state intact", () => {
+  const state = { idx: 1, usr: "resume" };
+  window.history.replaceState(state, "", "/?ref=shared#home");
+  expect(scrollToSection("about")).toBe(false);
+  expect(window.location.search + window.location.hash).toBe("?ref=shared#home");
+  expect(window.history.state).toEqual(state);
 });
 
 test("route-driven scrolling can leave URL updates to React Router", () => {
