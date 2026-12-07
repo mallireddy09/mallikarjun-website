@@ -1,43 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import styled from "styled-components";
-import SchoolIcon from "@mui/icons-material/School";
 import useContentReveal from "../hooks/useContentReveal";
 import type { GalleryItem } from "../types/portfolio";
 import HomePage from "./HomePage";
-import ExperienceSection from "./ExperienceSection";
+import CertificationsSection from "./CertificationsSection";
 import Skills from "../Components/Skills";
 import ProjectsPage from "./ProjectsPage";
 import ContactPage from "./ContactPage";
 import Title from "../Components/Title";
 import AnimatedSection from "../Components/AnimatedSection";
 import ExternalLink from "../Components/ExternalLink";
-import { CompanyLogo } from "../Components/CompanyImpactPreview";
+import OrganizationTimeline from "../Components/OrganizationTimeline";
 import { SECTIONS, resolveSectionId } from "../data/sections";
 import { ABOUT_PARAGRAPHS, ENGINEERING_PRINCIPLES } from "../data/profile";
-import { education } from "../data/experience";
-import certificates, { blogs } from "../data/certification";
+import experience, { education } from "../data/experience";
+import { blogs } from "../data/certification";
 import { scrollToSection } from "../helper/navigation";
 import { MainLayout, InnerLayout, liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
-
-function EducationSection() {
-  return <MainLayout><TimelineStyled>
-    <Title title="Education" span="education" animated />
-    <InnerLayout>
-      <AnimatedSection delay={0.1}><div className="small-title u-small-title-margin"><p><SchoolIcon /></p><h3>Educational Qualifications</h3></div></AnimatedSection>
-      <div className="resume-content">
-        {education.map(item => <div className="resume-item" key={`${item.year}-${item.title}-${item.company.name}`}>
-          <div className="left-content"><p>{item.year}</p></div>
-          <div className="right-content">
-            <p className="mobile-year">{item.year}</p><h5>{item.title}</h5>
-            <ExternalLink href={item.company.url} className="company-link">{item.company.logo && <CompanyLogo src={item.company.logo} />}<h6>{item.company.name}</h6></ExternalLink>
-            {item.text && <p>{item.text}</p>}
-          </div>
-        </div>)}
-      </div>
-    </InnerLayout>
-  </TimelineStyled></MainLayout>;
-}
 
 function GallerySection({ title, items, altPrefix }: { title: string; items: readonly GalleryItem[]; altPrefix: string }) {
   const [selected, setSelected] = useState<number | null>(null);
@@ -97,10 +77,10 @@ export default function PortfolioPage() {
               <ol className="principles-list">{ENGINEERING_PRINCIPLES.map(({ title, text }, i) => <li key={title}><h4><span className="principle-number">{String(i + 1).padStart(2, "0")} / </span>{title}</h4><p>{text}</p></li>)}</ol>
             </aside>
           </div></AnimatedSection>
-        </MainLayout></AboutStyled> : id === "experience" ? <ExperienceSection />
+        </MainLayout></AboutStyled> : id === "experience" ? <OrganizationTimeline title="Experience" listLabel="Employers" groups={experience} highlightFirst />
           : id === "projects" ? <ProjectsPage /> : id === "skills" ? <MainLayout><Skills /></MainLayout>
-          : id === "certifications" ? <GallerySection title="Certifications" items={certificates} altPrefix="certification" />
-          : id === "education" ? <EducationSection />
+          : id === "certifications" ? <CertificationsSection />
+          : id === "education" ? <OrganizationTimeline title="Education" listLabel="Schools" groups={education} />
           : id === "blogs" ? <GallerySection title="Blogs" items={blogs} altPrefix="blog" /> : <ContactPage />}
       </section>)}
     </PortfolioStyled>
@@ -121,25 +101,6 @@ const AboutStyled = styled.section`
   }
   @media screen and (max-width: 900px) { .about-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
   @media screen and (max-width: 480px) { .highlights-card { padding: 1.25rem; } }
-`;
-const TimelineStyled = styled.section`
-  .small-title { padding-bottom: 1.25rem; display: flex; align-items: center; p { padding-right: 1rem; color: var(--primary-color); svg { font-size: 2.5rem; } } h3 { color: var(--white-color); font-size: 1.8rem; font-weight: 700; letter-spacing: -0.01em; } }
-  .u-small-title-margin { margin-top: 0.75rem; }
-  .resume-content { border-left: 2px solid var(--border-color); position: relative; &::before { content: ""; position: absolute; left: -2px; top: 0; width: 2px; height: 100%; background: linear-gradient(to bottom, var(--primary-color), var(--border-color) 70%); } }
-  .resume-item { display: flex; transition: all 0.3s ease; @media screen and (max-width: 768px) { flex-direction: column; } &:not(:last-child) { padding-bottom: 2.5rem; @media screen and (max-width: 480px) { padding-bottom: 2rem; } }
-    .left-content { width: 35%; min-width: 8rem; padding-left: 20px; flex-shrink: 0; position: relative;
-      &::before { content: ""; position: absolute; left: -10px; top: 5px; height: 15px; width: 15px; border-radius: 50%; border: 2px solid var(--primary-color); background-color: var(--background-dark-color); transition: all 0.3s ease; box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), 0.15); }
-      p { display: inline-block; font-weight: 600; font-size: 0.9rem; color: var(--font-light-color); } @media screen and (max-width: 768px) { display: none; }
-    }
-    &:hover .left-content::before { background-color: var(--primary-color); box-shadow: 0 0 0 5px rgba(var(--primary-color-rgb), 0.25); }
-    .right-content { flex: 1; padding-left: 1rem; position: relative; min-width: 0;
-      .mobile-year { display: none; font-weight: 600; font-size: 0.85rem; color: var(--primary-color); margin-bottom: 0.35rem; @media screen and (max-width: 768px) { display: block; } }
-      h5 { color: var(--primary-color); font-size: clamp(1.15rem, 2.5vw, 1.6rem); padding-bottom: 0.4rem; font-weight: 700; word-wrap: break-word; }
-      .company-link { display: inline-flex; align-items: center; gap: 0.55rem; margin-bottom: 0.4rem; max-width: 100%; transition: transform .4s cubic-bezier(.16, 1, .3, 1); &:hover, &:focus-visible { transform: translateY(-3px); } @media(prefers-reduced-motion: reduce) { transition: none; &:hover, &:focus-visible { transform: none; } } h6 { padding-bottom: 0; font-size: clamp(1rem, 2vw, 1.2rem); transition: color 0.3s ease; word-wrap: break-word; } &:hover h6 { color: var(--primary-color); } }
-      p { color: var(--font-light-color); line-height: 1.7; font-size: 0.95rem; }
-      @media screen and (max-width: 768px) { padding-left: 1.5rem; &::before { content: ""; position: absolute; left: -9px; top: 8px; height: 12px; width: 12px; border-radius: 50%; border: 2px solid var(--primary-color); background-color: var(--background-dark-color); } }
-    }
-  }
 `;
 const GridGalleryStyled = styled.div`
   display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; align-items: stretch;
