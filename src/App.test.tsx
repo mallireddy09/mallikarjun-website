@@ -1,10 +1,11 @@
 import { vi, type Mock } from "vitest";
 import { act } from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { createPath, Link, MemoryRouter, useLocation } from "react-router-dom";
 import App from "./App";
 
 vi.mock("./Components/Particle", () => ({ default: () => null }));
+vi.mock("./Components/ResumePdfViewer", () => ({ default: () => null }));
 
 vi.mock("./Pages/PortfolioPage", () => ({ default: () => null }));
 
@@ -33,6 +34,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
   window.matchMedia = originalMatchMedia;
   window.history.replaceState(null, "", "/");
 });
@@ -49,15 +51,16 @@ test("sidebar starts closed and cycles keyboard focus while open", () => {
   expect(sidebar).toHaveAttribute("aria-hidden", "false");
   expect(sidebar).not.toHaveAttribute("inert");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  const links = sidebar.querySelectorAll<HTMLAnchorElement>("a[href]");
-  expect(links[0]).toHaveFocus();
-  links[links.length - 1].focus();
-  fireEvent.keyDown(window, { key: "Tab" });
-  expect(menuButton).toHaveFocus();
-  fireEvent.keyDown(window, { key: "Tab" });
-  expect(links[0]).toHaveFocus();
-  fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-  expect(menuButton).toHaveFocus();
+  const items = [...sidebar.querySelectorAll<HTMLAnchorElement>("a[href]"), menuButton];
+  expect(items[0]).toHaveFocus();
+  for (const [index, item] of items.entries()) {
+    item.focus();
+    fireEvent.keyDown(window, { key: "Tab" });
+    expect(items[(index + 1) % items.length]).toHaveFocus();
+    item.focus();
+    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+    expect(items[(index + items.length - 1) % items.length]).toHaveFocus();
+  }
 
   fireEvent.keyDown(window, { key: "Escape" });
   expect(sidebar).toHaveAttribute("aria-hidden", "true");
@@ -66,9 +69,33 @@ test("sidebar starts closed and cycles keyboard focus while open", () => {
   expect(document.body).not.toHaveClass("nav-open");
 });
 
+test.each([0, 1, 400, 779])("a drawer reopened after %d ms ignores its old dismissal timer", elapsed => {
+  vi.useFakeTimers();
+  const { container } = render(<MemoryRouter><App /><div id="about" /></MemoryRouter>);
+  const target = container.querySelector<HTMLElement>("#about")!;
+  target.scrollIntoView = vi.fn();
+  const menuButton = screen.getByRole("button", { name: "Open menu" });
+
+  fireEvent.click(menuButton);
+  fireEvent.click(container.querySelector('#site-sidebar a[href="#about"]')!);
+  act(() => vi.advanceTimersByTime(elapsed));
+  fireEvent.click(menuButton);
+  fireEvent.click(menuButton);
+  act(() => vi.advanceTimersByTime(950));
+
+  expect(menuButton).toHaveAttribute("aria-expanded", "true");
+  expect(container.querySelector("#site-sidebar")).not.toHaveAttribute("inert");
+  expect(document.body).toHaveClass("nav-open");
+});
+
 test("overlay and section links close the sidebar and restore menu focus", async () => {
+  function CurrentLocation() {
+    return <output aria-label="Router location">{createPath(useLocation())}</output>;
+  }
   const { container } = render(
-    <MemoryRouter><App /><div id="about" /></MemoryRouter>
+    <MemoryRouter initialEntries={["/?ref=shared"]}>
+      <App /><div id="about" /><CurrentLocation />
+    </MemoryRouter>
   );
   const target = container.querySelector<HTMLElement>("#about")!;
   target.scrollIntoView = vi.fn();
@@ -82,7 +109,7 @@ test("overlay and section links close the sidebar and restore menu focus", async
   fireEvent.click(menuButton);
   fireEvent.click(container.querySelector('#site-sidebar a[href="#about"]')!);
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
-  expect(window.location.hash).toBe("#about");
+  expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=shared#about");
   expect(container.querySelector('#site-sidebar a[href="#about"]')!).toHaveAttribute("aria-current", "location");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await waitFor(() => expect(menuButton).toHaveAttribute("aria-expanded", "false"));
@@ -116,6 +143,25 @@ test("desktop sidebar starts open without blocking content and stays open after 
   fireEvent.click(menuButton);
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
   expect(document.body).not.toHaveClass("nav-open");
+});
+
+test.each([true, false])("returning from Resume preserves desktop sidebar open=%s", open => {
+  media.matches = true;
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const { container } = render(
+    <MemoryRouter basename="/portfolio" initialEntries={["/portfolio/"]}>
+      <App />
+      <Link to="/resume/">Open Resume</Link>
+    </MemoryRouter>,
+  );
+  if (!open) fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
+  fireEvent.click(screen.getByRole("link", { name: "Open Resume" }));
+  expect(container.querySelector("#site-sidebar")).toBeNull();
+
+  fireEvent.click(screen.getByRole("link", { name: "Back to portfolio" }));
+  expect(container.querySelector("#site-sidebar")).toHaveAttribute("aria-hidden", String(!open));
+  expect(screen.getByRole("button", { name: open ? "Close menu" : "Open menu" }))
+    .toHaveAttribute("aria-expanded", String(open));
 });
 
 test("crossing the desktop breakpoint resets the menu to the device default", () => {

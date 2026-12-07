@@ -3,6 +3,7 @@ import { act } from "react";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import googleCloudCertificate from "../img/certification/google_cloud_pde.png";
+import googleCloudThumbnail from "../img/certification/google_cloud_pde-thumb.webp?no-inline";
 import { companies } from "../data/profile";
 import PortfolioPage from "./PortfolioPage";
 
@@ -54,7 +55,7 @@ test("certifications show issued dates only and lead with the Google Cloud certi
   const artwork = google.getByRole("link", { name: /View certificate: Professional Data Engineer/ });
   expect(artwork).toHaveAttribute("href", googleCloudCertificate);
   expect(artwork).toHaveAttribute("target", "_blank");
-  expect(cards[0].querySelector("img")).toHaveAttribute("src", googleCloudCertificate);
+  expect(cards[0].querySelector("img")).toHaveAttribute("src", googleCloudThumbnail);
   expect(google.getByRole("link", { name: /Verify credential/ })).toHaveAttribute(
     "href", "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url",
   );

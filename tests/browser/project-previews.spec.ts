@@ -109,6 +109,7 @@ test("rocket launches, returns and lands while its background stays fixed", asyn
   const preview = page.locator('[data-preview="rocket"]');
   await preview.scrollIntoViewIfNeeded();
   await expect(preview).toHaveAttribute("data-running", "true");
+  await page.clock.pauseAt(new Date((await page.evaluate(() => Date.now())) + 250));
   await expect(preview.locator(".flight-backdrop")).toHaveCSS("transform", "none");
   const rig = preview.locator(".rocket-rig");
   const snapshot = () => preview.evaluate(node => {

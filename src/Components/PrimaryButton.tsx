@@ -1,23 +1,34 @@
-import React from "react";
-import { Link as RouterLink } from "react-router-dom";
+import type { ComponentPropsWithRef, MouseEventHandler } from "react";
+import { Link as RouterLink, useInRouterContext } from "react-router-dom";
 import styled from "styled-components";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { PROFILE } from "../data/profile";
-import { scrollToSection } from "../helper/navigation";
+import { scrollToSection, useSectionNavigation } from "../helper/navigation";
 import ExternalLink from "./ExternalLink";
 import ProfileLinkPreview, { type HeroPreviewDetails } from "./ProfileLinkPreview";
+
+function RoutedSectionLink({ href, onClick, ...props }: ComponentPropsWithRef<"a"> & { href: string }) {
+  const navigateToSection = useSectionNavigation();
+  return <a {...props} href={href} onClick={event => {
+    onClick?.(event);
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    navigateToSection(href.slice(1));
+  }} />;
+}
 
 export default function PrimaryButton({ title, href, showDownloadIcon = false, iconSrc, iconOnly = false, preview }: {
   title: string; href?: string; showDownloadIcon?: boolean; iconSrc?: string; iconOnly?: boolean; preview?: HeroPreviewDetails;
 }) {
+  const inRouter = useInRouterContext();
   const destination = href || PROFILE.resume;
-  const isInternal = destination.startsWith("#") || (destination.startsWith("/") && !destination.startsWith("//"));
+  const isHash = destination.startsWith("#");
+  const isInternal = isHash || (destination.startsWith("/") && !destination.startsWith("//"));
   const showPreview = preview && (!isInternal || preview.kind === "resume");
-  const Link = isInternal ? "a" : ExternalLink;
-  const handleHashClick: React.MouseEventHandler<HTMLAnchorElement> = event => {
-    if (!href?.startsWith("#")) return;
+  const Link = isHash && inRouter ? RoutedSectionLink : isInternal ? "a" : ExternalLink;
+  const handleStandaloneHashClick: MouseEventHandler<HTMLAnchorElement> = event => {
     event.preventDefault();
-    scrollToSection(href.slice(1));
+    scrollToSection(destination.slice(1));
   };
   const linkProps = { "aria-label": iconOnly ? title : undefined, title: iconOnly && !showPreview ? title : undefined };
   const content = <>
@@ -25,7 +36,7 @@ export default function PrimaryButton({ title, href, showDownloadIcon = false, i
     {!iconOnly && title}
   </>;
   const link = href
-    ? <Link href={destination} onClick={handleHashClick} {...linkProps}>{content}</Link>
+    ? <Link href={destination} onClick={isHash && !inRouter ? handleStandaloneHashClick : undefined} {...linkProps}>{content}</Link>
     : <RouterLink to={destination} {...linkProps}>{content}</RouterLink>;
   return (
     <PrimaryButtonStyled className={iconOnly ? "icon-only" : undefined}>

@@ -1,13 +1,12 @@
 import styled from "styled-components";
 import AnimatedSection from "./AnimatedSection";
 
-export default function Title({ title, span, animated = false }: { title: string; span: string; animated?: boolean }) {
-  const content = (
+export default function Title({ title, span }: { title: string; span: string }) {
+  return <AnimatedSection>
     <TitleStyled>
       <h2>{title} <b><span aria-hidden="true">{span}</span></b></h2>
     </TitleStyled>
-  );
-  return animated ? <AnimatedSection>{content}</AnimatedSection> : content;
+  </AnimatedSection>;
 }
 
 const TitleStyled = styled.div`

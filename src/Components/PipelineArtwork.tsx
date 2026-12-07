@@ -4,9 +4,9 @@ import { publicAsset } from "../helper/publicAsset";
 
 const images = {
   events: "hero-events-3d.webp", api: "hero-api-3d.webp", database: "pipeline-store-3d.webp",
-  ingest: "pipeline-ingest-3d.webp", process: "pipeline-process-3d.webp", observe: "pipeline-observe-3d.webp", ai: "hero-ai-3d.webp",
+  ingest: "pipeline-ingest-3d.webp", ai: "hero-ai-3d.webp",
 };
-export type PipelineArtworkKind = keyof typeof images | "trusted";
+export type PipelineArtworkKind = keyof typeof images | "process" | "observe" | "trusted";
 
 function gearOutline(radius: number, teeth: number) {
   return Array.from({ length: teeth * 4 }, (_, i) => {

@@ -114,7 +114,7 @@ const Scene = styled.svg`
   .wheel-spokes, .gpu-fan-rotor { transform-box: fill-box; transform-origin: center; animation: rotor-spin .7s linear infinite; } .gpu-fan-rotor { animation-duration: 1.15s; }
   .processing-flow, .cloud-data-flow, .map-progress { animation: processing-flow 1.8s linear infinite; }
   .compute-bar { animation: compute-work 1.6s ease-in-out infinite; } .gpu-status { animation: spark 1s ease-in-out infinite; }
-  .road-dashes { animation: road-flow 1.8s linear infinite; } .destination { animation: pin-pulse 2s ease-in-out infinite; transform-origin: 260px 65px; }
+  .destination { animation: pin-pulse 2s ease-in-out infinite; transform-origin: 260px 65px; }
   .azure-cloud { animation: gpu-float 4s ease-in-out infinite; } .server-light { animation: spark 1.6s ease-in-out infinite; }
   .delivery-van { animation: delivery 6s ease-in-out infinite; } .delivery-trail { animation: road-flow 2s linear infinite; }
   @keyframes map-drive { 0%, 5% { offset-distance: 0%; opacity: 1; } 88%, 94% { offset-distance: 100%; opacity: 1; } 97% { offset-distance: 100%; opacity: 0; } 98% { offset-distance: 0%; opacity: 0; } 100% { offset-distance: 0%; opacity: 1; } }

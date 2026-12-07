@@ -15,25 +15,26 @@ for (const theme of ["dark", "light"]) {
     page.on("pageerror", error => errors.push(error.message));
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("./");
+    const observed: string[] = [];
+    await page.exposeFunction("recordNavigationAnimation", (id: string, animation: string) => observed.push(`${id}:${animation}`));
+    await page.evaluate(() => document.addEventListener("animationstart", event => {
+      const id = event.target instanceof Element ? event.target.closest("[data-icon]")?.getAttribute("data-icon") : null;
+      if (id) void (window as unknown as { recordNavigationAnimation(id: string, animation: string): Promise<void> })
+        .recordNavigationAnimation(id, event.animationName);
+    }));
     if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
     for (const { id, animation } of icons) {
       if (isMobile) {
         await page.evaluate(() => window.scrollBy(0, -96));
         await page.getByRole("button", { name: "Open menu", exact: true }).click();
+        await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
       }
       const link = page.locator(`#site-sidebar .nav-items a[href="#${id}"]`);
       await link.click();
       await expect(page).toHaveURL(new RegExp(`#${id}$`));
       const icon = link.locator(".nav-icon");
-      await expect(icon).toHaveClass(/is-reacting/);
-      const frames = await icon.evaluate(element => {
-        const animations = element.getAnimations({ subtree: true });
-        animations.forEach(item => { item.pause(); item.currentTime = 350; });
-        return animations.map(item => (item as CSSAnimation).animationName);
-      });
-      expect(frames).toContain(animation);
+      await expect.poll(() => observed).toContain(`${id}:${animation}`);
       if (isMobile) {
-        await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
         await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
       }
       await expect(icon).not.toHaveClass(/is-reacting/);

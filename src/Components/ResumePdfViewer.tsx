@@ -4,6 +4,14 @@ import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import styled from "styled-components";
 
 const publishedPortfolio = new URL("https://mallireddy09.github.io/mallireddy09/");
+const maxSheetWidth = 860;
+const resizeDelayMs = 180;
+const upgradeRatio = 1.2;
+
+function backingWidth(sheet: HTMLElement) {
+  const cssWidth = Math.min(sheet.getBoundingClientRect().width, maxSheetWidth);
+  return Math.max(1, Math.ceil(cssWidth * Math.min(window.devicePixelRatio || 1, 2)));
+}
 
 function addPageLinks(
   figure: HTMLElement,
@@ -18,7 +26,12 @@ function addPageLinks(
 
     const [x1, y1] = viewport.convertToViewportPoint(rect[0], rect[1]);
     const [x2, y2] = viewport.convertToViewportPoint(rect[2], rect[3]);
-    if (x1 === x2 || y1 === y2) continue;
+    if (![x1, y1, x2, y2].every(Number.isFinite)) continue;
+    const left = Math.max(0, Math.min(x1, x2));
+    const top = Math.max(0, Math.min(y1, y2));
+    const right = Math.min(viewport.width, Math.max(x1, x2));
+    const bottom = Math.min(viewport.height, Math.max(y1, y2));
+    if (!(right > left && bottom > top)) continue;
     const isPortfolio = destination.origin === publishedPortfolio.origin &&
       `${destination.pathname.replace(/\/$/, "")}/` === publishedPortfolio.pathname;
     const isEmail = destination.protocol === "mailto:";
@@ -32,33 +45,31 @@ function addPageLinks(
       link.rel = "noopener noreferrer";
     }
     Object.assign(link.style, {
-      left: `${100 * Math.min(x1, x2) / viewport.width}%`,
-      top: `${100 * Math.min(y1, y2) / viewport.height}%`,
-      width: `${100 * Math.abs(x1 - x2) / viewport.width}%`,
-      height: `${100 * Math.abs(y1 - y2) / viewport.height}%`,
+      left: `${100 * left / viewport.width}%`,
+      top: `${100 * top / viewport.height}%`,
+      width: `${100 * (right - left) / viewport.width}%`,
+      height: `${100 * (bottom - top) / viewport.height}%`,
     });
     figure.append(link);
   }
 }
 
-async function renderPage(page: PDFPageProxy) {
-  const figure = document.createElement("figure");
-  figure.setAttribute("aria-label", `Resume page ${page.pageNumber}`);
+async function renderCanvas(page: PDFPageProxy, viewport: ReturnType<PDFPageProxy["getViewport"]>, width: number) {
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
-
-  // Render once at a readable resolution; CSS scales the sheet to the viewport.
-  const original = page.getViewport({ scale: 1 });
-  const targetWidth = 860 * Math.min(window.devicePixelRatio || 1, 2);
-  const viewport = page.getViewport({ scale: targetWidth / original.width });
-  canvas.width = Math.ceil(viewport.width);
+  canvas.width = width;
   canvas.height = Math.ceil(viewport.height);
   await page.render({ canvas, viewport }).promise;
+  return canvas;
+}
 
+async function createPageFigure(page: PDFPageProxy, viewport: ReturnType<PDFPageProxy["getViewport"]>, canvas: HTMLCanvasElement) {
   const [{ items }, annotations] = await Promise.all([
     page.getTextContent(),
     page.getAnnotations({ intent: "display" }),
   ]);
+  const figure = document.createElement("figure");
+  figure.setAttribute("aria-label", `Resume page ${page.pageNumber}`);
   const text = document.createElement("p");
   text.className = "resume-page-text";
   text.textContent = items.map(item => "str" in item ? item.str : "").join(" ");
@@ -75,29 +86,103 @@ export default function ResumePdfViewer({ url }: { url: string }) {
     const container = pages.current;
     if (!container) return;
     let cancelled = false;
+    let running = false;
+    let ready = false;
     let task: PDFDocumentLoadingTask | undefined;
+    let renderedWidth = 0;
+    let failedWidth: number | undefined;
+    let queuedWidth: number | undefined;
+    let resizeTimer: number | undefined;
+    const printMedia = window.matchMedia?.("print");
     setStatus("loading");
 
-    async function load() {
-      const pdfjs = await import("pdfjs-dist");
-      if (cancelled || !container) return;
-      pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
-      task = pdfjs.getDocument({ url, useWasm: false });
-      const pdf = await task.promise;
-      for (let number = 1; !cancelled && number <= pdf.numPages; number++) {
-        const page = await pdf.getPage(number);
-        if (cancelled) return;
-        const figure = await renderPage(page);
-        if (!cancelled) container.append(figure);
+    async function releaseTask() {
+      const activeTask = task;
+      task = undefined;
+      try {
+        await activeTask?.destroy();
+      } catch {
+        // A teardown error doesn't invalidate the already rendered sheets.
       }
-      if (!cancelled) setStatus("ready");
     }
 
-    void load().catch(() => { if (!cancelled) setStatus("error"); });
+    const canUpgrade = (width: number) => width >= renderedWidth * upgradeRatio &&
+      width !== failedWidth && !printMedia?.matches;
+
+    function queueUpgrade() {
+      if (!container || cancelled || running || !ready) return;
+      const width = backingWidth(container);
+      const nextWidth = canUpgrade(width) ? width : undefined;
+      if (nextWidth === queuedWidth) return;
+      window.clearTimeout(resizeTimer);
+      queuedWidth = nextWidth;
+      if (nextWidth === undefined) return;
+      resizeTimer = window.setTimeout(() => {
+        queuedWidth = undefined;
+        const currentWidth = backingWidth(container);
+        if (canUpgrade(currentWidth)) void load(currentWidth);
+      }, resizeDelayMs);
+    }
+
+    async function load(upgradeWidth?: number) {
+      if (!container || cancelled) return;
+      running = true;
+      try {
+        const pdfjs = await import("pdfjs-dist");
+        if (cancelled) return;
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        task = pdfjs.getDocument({ url, useWasm: false });
+        const pdf = await task.promise;
+        const width = upgradeWidth ?? backingWidth(container);
+        for (let number = 1; !cancelled && number <= pdf.numPages; number++) {
+          const current = upgradeWidth === undefined ? undefined : container.children[number - 1]?.querySelector("canvas");
+          if (current && current.width >= width) continue;
+          const page = await pdf.getPage(number);
+          if (cancelled) return;
+          const original = page.getViewport({ scale: 1 });
+          const viewport = page.getViewport({ scale: width / original.width });
+          const canvas = await renderCanvas(page, viewport, width);
+          if (cancelled) return;
+          if (upgradeWidth !== undefined) {
+            current?.replaceWith(canvas);
+          } else {
+            const figure = await createPageFigure(page, viewport, canvas);
+            if (!cancelled) container.append(figure);
+          }
+        }
+        if (!cancelled) {
+          renderedWidth = width;
+          failedWidth = undefined;
+          if (upgradeWidth === undefined) {
+            ready = true;
+            setStatus("ready");
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          if (upgradeWidth === undefined) setStatus("error");
+          else failedWidth = upgradeWidth;
+        }
+      } finally {
+        await releaseTask();
+        running = false;
+        queueUpgrade();
+      }
+    }
+
+    // Keep existing sheets for shrinking and minor growth; rerasterize only after substantial growth settles.
+    const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(queueUpgrade);
+    observer?.observe(container);
+    window.addEventListener("resize", queueUpgrade);
+    // Let an immediate effect replay or unmount cancel before importing PDF.js.
+    queueMicrotask(() => { void load(); });
     return () => {
       cancelled = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", queueUpgrade);
+      window.clearTimeout(resizeTimer);
       container.replaceChildren();
-      void task?.destroy().catch(() => {});
+      void releaseTask();
     };
   }, [url]);
 
@@ -109,7 +194,7 @@ export default function ResumePdfViewer({ url }: { url: string }) {
 }
 
 const DocumentStyled = styled.section`
-  width: min(calc(100% - 1.5rem), 860px);
+  width: min(calc(100% - 1.5rem), ${maxSheetWidth}px);
   margin: clamp(16px, 4vw, 36px) auto 0;
   > p { padding: 12px; text-align: center; }
   .resume-pages { display: grid; gap: 16px; }

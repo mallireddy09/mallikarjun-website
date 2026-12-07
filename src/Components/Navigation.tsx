@@ -1,8 +1,9 @@
 import type { SectionId } from "../data/sections";
 import React, { useState, useEffect, useRef, useId, type MouseEventHandler } from "react";
+import { useLocation } from "react-router-dom";
 import styled from "styled-components";
 import { SECTIONS } from "../data/sections";
-import { scrollToSection } from "../helper/navigation";
+import { useSectionNavigation } from "../helper/navigation";
 import { publicAsset } from "../helper/publicAsset";
 
 const positions: Record<SectionId, [number, number]> = { home: [0, 0], about: [1, 0], experience: [2, 0], projects: [0, 1], skills: [1, 1], certifications: [2, 1], education: [0, 2], contact: [2, 2] };
@@ -43,22 +44,33 @@ function ProfilePortrait({ onClick, visible }: { onClick: MouseEventHandler<HTML
 }
 
 export default function Navigation({ onClose, isOpen = true }: { onClose?: () => void; isOpen?: boolean }) {
+  const navigateToSection = useSectionNavigation();
+  const { hash } = useLocation();
   const [activeSection, setActiveSection] = useState<SectionId>("home");
   const [clickedTab, setClickedTab] = useState<{ id: SectionId | null; count: number }>({ id: null, count: 0 });
   const closeTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const bottomSelection = useRef<{ id: SectionId; position: number } | null>(null);
   useEffect(() => { if (!isOpen) clearTimeout(closeTimer.current); return () => clearTimeout(closeTimer.current); }, [isOpen, onClose]);
   useEffect(() => { if (!clickedTab.id) return; const t = setTimeout(() => setClickedTab(c => ({ ...c, id: null })), 950); return () => clearTimeout(t); }, [clickedTab]);
+  useEffect(() => {
+    if (bottomSelection.current && hash !== `#${bottomSelection.current.id}`) bottomSelection.current = null;
+  }, [hash]);
 
   useEffect(() => {
     let frame = 0;
     const updateActiveSection = () => {
+      const selected = bottomSelection.current;
+      const distanceFromBottom = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      // A clamped jump may land at the same offset as Contact. Retain the explicit choice until scrolling resumes.
+      if (selected && distanceFromBottom <= 1 && Math.abs(window.scrollY - selected.position) <= 1) return;
+      bottomSelection.current = null;
       const elements = SECTIONS.map(({ id }) => { const el = document.getElementById(id); return el ? { id, element: el } : null; })
         .filter((entry): entry is { id: SectionId; element: HTMLElement } => entry !== null);
       if (!elements.length) return;
       const marker = window.scrollY + Math.min(window.innerHeight * 0.2, 120);
       let current = elements[0].id;
       for (const { id, element } of elements) { if (element.getBoundingClientRect().top + window.scrollY <= marker + 1) current = id; else break; }
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 24) current = elements[elements.length - 1].id;
+      if (distanceFromBottom <= 24) current = elements[elements.length - 1].id;
       setActiveSection(prev => (prev === current ? prev : current));
     };
     const onScroll = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(updateActiveSection); };
@@ -71,7 +83,11 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
     event.preventDefault();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setClickedTab(c => ({ id: reducedMotion ? null : id, count: c.count + 1 }));
-    if (scrollToSection(id, { behavior: "instant" })) setActiveSection(id);
+    if (navigateToSection(id, "instant")) {
+      bottomSelection.current = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
+        ? { id, position: window.scrollY } : null;
+      setActiveSection(id);
+    }
     clearTimeout(closeTimer.current);
     if (onClose) { if (reducedMotion) onClose(); else closeTimer.current = setTimeout(onClose, 780); }
   };

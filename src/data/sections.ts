@@ -1,12 +1,12 @@
 export const SECTIONS = [
-  { id: "home", path: "/", label: "Home" },
-  { id: "about", path: "/about", label: "About" },
-  { id: "experience", path: "/experience", label: "Experience" },
-  { id: "projects", path: "/projects", label: "Projects" },
-  { id: "skills", path: "/skills", label: "Skills" },
-  { id: "certifications", path: "/certifications", label: "Certifications" },
-  { id: "education", path: "/education", label: "Education" },
-  { id: "contact", path: "/contact", label: "Contact" },
+  { id: "home", label: "Home" },
+  { id: "about", label: "About" },
+  { id: "experience", label: "Experience" },
+  { id: "projects", label: "Projects" },
+  { id: "skills", label: "Skills" },
+  { id: "certifications", label: "Certifications" },
+  { id: "education", label: "Education" },
+  { id: "contact", label: "Contact" },
 ] as const;
 
 export type SectionId = typeof SECTIONS[number]["id"];

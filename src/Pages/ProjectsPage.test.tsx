@@ -31,14 +31,28 @@ test('category buttons show matching projects and All restores the list', () => 
 
 test('each project image and title share one link to the correct destination', () => {
     render(<ProjectsPage />);
-    for (const project of projects) {
+    const destinations = [
+        'https://play.google.com/store/apps/details?id=com.ksk_expense_manager',
+        'https://github.com/mallireddy09/IBM-Applied-Data-Science-Capstone-Project/tree/main/IBM-Data-Science-Capstone-SpaceX-main',
+    ];
+    expect(projects).toHaveLength(destinations.length);
+    for (const [index, project] of projects.entries()) {
         const link = screen.getByRole('link', { name: `${project.title} (opens in a new tab)` });
-        expect(link).toHaveAttribute('href', project.store || project.github || project.demo);
+        expect(link).toHaveAttribute('href', destinations[index]);
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-        expect(link.querySelector('.project-preview')).toHaveAttribute('data-preview', project.preview);
-        if (project.preview === 'rocket') expect(link.querySelector('.flight-backdrop')).toHaveAttribute('src', project.image);
-        else expect(link.querySelector('.finance-scene')).toBeInTheDocument();
+        expect(link.querySelector('.project-preview')).toHaveAttribute('data-preview', project.preview.kind);
+        if (project.preview.kind === 'rocket') {
+            const backdrop = link.querySelector('.flight-backdrop');
+            const rocket = link.querySelector('.rocket-cutout');
+            expect(backdrop).toHaveAttribute('src', project.preview.image);
+            expect(backdrop?.getAttribute('src')).toMatch(/\/images\/3d\/spacex-pad-live\.webp$/);
+            expect(rocket?.getAttribute('src')).toMatch(/\/images\/3d\/spacex-rocket-live\.webp$/);
+            expect(backdrop).toHaveAttribute('loading', 'lazy');
+            expect(rocket).toHaveAttribute('loading', 'lazy');
+        } else {
+            expect(link.querySelector('.finance-scene')).toBeInTheDocument();
+        }
         expect(link.querySelector('h3')).toHaveTextContent(project.title);
         expect(Array.from(link.children).map(child => child.tagName)).toEqual(['DIV', 'H3']);
     }

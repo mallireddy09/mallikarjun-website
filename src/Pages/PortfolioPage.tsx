@@ -1,5 +1,5 @@
-import { useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLayoutEffect, useRef } from "react";
+import { createPath, useNavigationType } from "react-router-dom";
 import styled from "styled-components";
 import useContentReveal from "../hooks/useContentReveal";
 import HomePage from "./HomePage";
@@ -13,7 +13,7 @@ import OrganizationTimeline from "../Components/OrganizationTimeline";
 import { SECTIONS, resolveSectionId } from "../data/sections";
 import { ABOUT_PARAGRAPHS, ENGINEERING_PRINCIPLES } from "../data/profile";
 import experience, { education } from "../data/experience";
-import { scrollToSection } from "../helper/navigation";
+import { scrollToSection, useAlignedSectionNavigation } from "../helper/navigation";
 import { MainLayout, liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
 
 export function pathToSectionId(pathname: string) {
@@ -21,37 +21,51 @@ export function pathToSectionId(pathname: string) {
   return pathname.replace(/^\//, "").split("/")[0] || "home";
 }
 
-export default function PortfolioPage() {
-  const contentRef = useRef<HTMLDivElement>(null);
-  useContentReveal(contentRef);
-  const location = useLocation(), navigate = useNavigate();
+function RouteSectionAlignment() {
+  const { alignment, location, replaceAlignedSection } = useAlignedSectionNavigation();
+  const navigationType = useNavigationType();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    const completed = alignment.current;
+    if (completed && completed.sourceKey !== location.key) {
+      alignment.current = null;
+      // Only consume a matching replacement; a later back/forward visit must realign.
+      if (navigationType === "REPLACE" && completed.destination === createPath(location)) return;
+    }
+
     const isLegacyRoute = location.pathname !== "/";
     const rawId = location.hash.slice(1) || (isLegacyRoute ? pathToSectionId(location.pathname) : "");
     const id = resolveSectionId(rawId);
-    if (!id) return undefined;
+    if (!id) return;
     let cancelled = false;
-    const initialHash = window.location.hash;
+    const initialUrl = window.location.href;
     let frame = window.requestAnimationFrame(() => {
       void (document.fonts?.ready ?? Promise.resolve()).then(() => {
         if (cancelled) return;
         frame = window.requestAnimationFrame(() => {
-          if (cancelled || window.location.hash !== initialHash) return;
+          // An immediate jump or browser URL change can precede the Router commit.
+          if (cancelled || alignment.current || window.location.href !== initialUrl) return;
           if (scrollToSection(id, { updateHash: false }) && (isLegacyRoute || rawId !== id)) {
-            navigate({ pathname: "/", search: location.search, hash: `#${id}` }, { replace: true });
+            replaceAlignedSection(id);
           }
         });
       });
     });
     return () => { cancelled = true; window.cancelAnimationFrame(frame); };
-  }, [location.pathname, location.hash, location.search, navigate]);
+  }, [alignment, location, navigationType, replaceAlignedSection]);
+  return null;
+}
+
+export default function PortfolioPage() {
+  const contentRef = useRef<HTMLDivElement>(null);
+  useContentReveal(contentRef);
 
   return (
     <PortfolioStyled ref={contentRef}>
+      <RouteSectionAlignment />
       {SECTIONS.map(({ id }) => <section key={id} id={id} className="portfolio-section">
         {id === "home" ? <HomePage /> : id === "about" ? <AboutStyled><MainLayout>
-          <Title title="About Me" span="About Me" animated />
+          <Title title="About Me" span="About Me" />
           <AnimatedSection delay={0.1}><div className="about-grid">
             <div className="about-narrative"><h3>Building high-scale data platforms &amp; intelligent systems</h3>{ABOUT_PARAGRAPHS.map(p => <p key={p}>{p}</p>)}</div>
             <aside className="highlights-card" aria-labelledby="highlights-title">

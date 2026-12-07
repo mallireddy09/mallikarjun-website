@@ -74,7 +74,7 @@ export default function Skills() {
   const stage = STAGES[active];
   return <SkillsStyled>
     <div className="skills-heading-row">
-      <Title title="Skills" span="skills" animated />
+      <Title title="Skills" span="skills" />
       <div className="skills-ball" role="img" aria-label="Rotating sphere of technology logos"><SkillSphere /></div>
     </div>
     <div className="pipeline">

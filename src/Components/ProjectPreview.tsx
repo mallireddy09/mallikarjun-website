@@ -4,6 +4,7 @@ import useProjectPlayback from "../hooks/useProjectPlayback";
 import { EXPENSE_CATEGORIES, PHONE_DEMO_TABS, PHONE_SCREEN_DURATION, phoneDemoTab, flightFrame, moneyFrame } from "../data/projectDemo";
 import { publicAsset } from "../helper/publicAsset";
 import portrait from "../img/arjun_image.jpg";
+import type { ProjectPreviewData } from "../types/portfolio";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const DEPTH_LAYERS = [18, 15, 12, 9, 6, 3];
@@ -129,18 +130,23 @@ const FinanceScene = memo(function FinanceScene({ time }: { time: number }) {
   </svg>;
 });
 
-export default function ProjectPreview({ kind, image }: { kind: "finance" | "rocket"; image: string }) {
-  const [loadedAssets, setLoadedAssets] = useState(0);
-  const assetLoaded = () => setLoadedAssets(c => Math.min(2, c + 1));
-  const { ref, running, time } = useProjectPlayback(kind === "finance" || loadedAssets === 2, kind === "rocket");
+export default function ProjectPreview(props: ProjectPreviewData) {
+  return <ProjectPreviewScene key={props.kind === "rocket" ? `rocket:${props.image}` : props.kind} {...props} />;
+}
+
+function ProjectPreviewScene(props: ProjectPreviewData) {
+  const { kind } = props;
+  const [backdropLoaded, setBackdropLoaded] = useState(false);
+  const [rocketLoaded, setRocketLoaded] = useState(false);
+  const { ref, running, time } = useProjectPlayback(kind === "finance" || (backdropLoaded && rocketLoaded), kind === "rocket");
   const flight = flightFrame(time);
   return <PreviewStyled ref={ref} className="project-preview" data-preview={kind} data-running={running} aria-hidden="true" style={{ "--project-play-state": running ? "running" : "paused" } as CSSProperties}>
     {kind === "finance" ? <FinanceScene time={Math.floor(time / PHONE_SCREEN_DURATION) * PHONE_SCREEN_DURATION}/> : <>
-      <img className="flight-backdrop" onLoad={assetLoaded} src={image} alt="" loading="lazy" decoding="async"/>
+      <img className="flight-backdrop" onLoad={() => setBackdropLoaded(true)} onError={() => setBackdropLoaded(false)} src={props.image} alt="" loading="lazy" decoding="async"/>
       <div className="flight-shade"/>
       <div className="rocket-rig" style={{ transform: `translate(-50%, ${-135 * flight.height}%)` }}>
         <span className="rocket-flame" style={{ opacity: flight.engine, transform: `scaleY(${.3 + flight.engine})` }}/>
-        <img className="rocket-cutout" onLoad={assetLoaded} src={publicAsset("/images/3d/spacex-rocket-live.png")} alt="" loading="lazy" decoding="async"/>
+        <img className="rocket-cutout" onLoad={() => setRocketLoaded(true)} onError={() => setRocketLoaded(false)} src={publicAsset("/images/3d/spacex-rocket-live.webp")} alt="" loading="lazy" decoding="async"/>
       </div>
       {[-1, 1].map(d => <div key={d} className={`pad-smoke ${d < 0 ? "smoke-left" : "smoke-right"}`} style={{ opacity: flight.smoke, transform: `translateX(${d * (60 - flight.smoke * 40)}%) scale(${2 - flight.smoke})` }}/>)}
       <span className="flight-demo">FLIGHT DEMO</span><span className="flight-phase" data-phase={flight.phase}>{flight.phase}</span>

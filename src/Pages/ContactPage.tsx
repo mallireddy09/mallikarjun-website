@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
 import DoneRoundedIcon from "@mui/icons-material/DoneRounded";
@@ -9,6 +9,8 @@ export default function ContactPage() {
   const [copiedAt, setCopiedAt] = useState<number | null>(null);
   const copied = copiedAt !== null;
   const [copyError, setCopyError] = useState(false);
+  const latestAttempt = useRef(0);
+  useEffect(() => () => { latestAttempt.current++; }, []);
 
   useEffect(() => {
     if (copiedAt === null) return;
@@ -17,8 +19,17 @@ export default function ContactPage() {
   }, [copiedAt]);
 
   const copyEmail = async () => {
-    try { await navigator.clipboard.writeText(PROFILE.email); setCopiedAt(Date.now()); setCopyError(false); }
-    catch { setCopiedAt(null); setCopyError(true); }
+    const attempt = ++latestAttempt.current;
+    try {
+      await navigator.clipboard.writeText(PROFILE.email);
+      if (attempt !== latestAttempt.current) return;
+      setCopiedAt(Date.now());
+      setCopyError(false);
+    } catch {
+      if (attempt !== latestAttempt.current) return;
+      setCopiedAt(null);
+      setCopyError(true);
+    }
   };
 
   return (

@@ -55,6 +55,41 @@ test("copying again restarts the ten-second confirmation", async () => {
   expect(screen.getByRole("button", { name: "Copy email" })).toBeInTheDocument();
 });
 
+test.each([
+  [false, true], [true, false], [true, true], [false, false],
+])("only the newest clipboard result wins (older success %s, newer success %s)", async (olderSucceeds, newerSucceeds) => {
+  vi.useFakeTimers();
+  const older = Promise.withResolvers<void>();
+  const newer = Promise.withResolvers<void>();
+  const writeText = vi.fn().mockReturnValueOnce(older.promise).mockReturnValueOnce(newer.promise);
+  Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+  render(<ContactPage />);
+
+  const button = screen.getByRole("button", { name: "Copy email" });
+  fireEvent.click(button);
+  fireEvent.click(button);
+  await act(async () => {
+    if (newerSucceeds) newer.resolve();
+    else newer.reject(new Error("newer write denied"));
+  });
+  act(() => vi.advanceTimersByTime(2_000));
+  await act(async () => {
+    if (olderSucceeds) older.resolve();
+    else older.reject(new Error("older write denied"));
+  });
+
+  if (newerSucceeds) {
+    expect(screen.getByRole("status")).toHaveTextContent("Email address copied to clipboard.");
+    act(() => vi.advanceTimersByTime(7_999));
+    expect(screen.getByRole("button", { name: "Email copied" })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(1));
+    expect(screen.getByRole("button", { name: "Copy email" })).toBeInTheDocument();
+  } else {
+    expect(screen.getByRole("status")).toHaveTextContent(`You can email me at ${PROFILE.email}`);
+    expect(screen.getByRole("button", { name: "Copy email" })).toBeInTheDocument();
+  }
+});
+
 test("unmount cancels the copy confirmation timer", async () => {
   vi.useFakeTimers();
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: vi.fn().mockResolvedValue(undefined) } });
