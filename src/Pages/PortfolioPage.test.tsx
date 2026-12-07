@@ -42,16 +42,41 @@ function CurrentLocation() {
   return <output aria-label="Current location">{pathname + search + hash}</output>;
 }
 
-test("the Google Cloud certificate leads the gallery with its artwork and Credly link", () => {
-  const { container } = render(<MemoryRouter><PortfolioPage /></MemoryRouter>);
-  const gallery = within(container.querySelector<HTMLElement>("#certifications")!);
-  const [firstCard, secondCard] = gallery.getAllByRole("link");
+test("certifications show issued dates only and lead with the Google Cloud certificate", () => {
+  render(<MemoryRouter><PortfolioPage /></MemoryRouter>);
+  const gallery = screen.getByRole("list", { name: "Certificates" });
+  const cards = within(gallery).getAllByRole("listitem");
+  const [google, fabric] = cards.map(card => within(card));
 
-  expect(firstCard).toHaveAccessibleName("Google Cloud Certified: Professional Data Engineer (opens in a new tab)");
-  expect(firstCard).toHaveAttribute("href", "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url");
-  expect(firstCard).toHaveAttribute("target", "_blank");
-  expect(firstCard.querySelector("img")).toHaveAttribute("src", googleCloudCertificate);
-  expect(secondCard).toHaveAccessibleName("Microsoft Certified: Fabric Data Engineer Associate (opens in a new tab)");
+  expect(google.getByRole("heading", { name: "Professional Data Engineer" })).toBeInTheDocument();
+  expect(google.getByText("Google Cloud Certified")).toBeInTheDocument();
+  expect(google.getByText("Dec 2026")).toHaveAttribute("datetime", "2026-12-04");
+  const artwork = google.getByRole("link", { name: /View certificate: Professional Data Engineer/ });
+  expect(artwork).toHaveAttribute("href", googleCloudCertificate);
+  expect(artwork).toHaveAttribute("target", "_blank");
+  expect(cards[0].querySelector("img")).toHaveAttribute("src", googleCloudCertificate);
+  expect(google.getByRole("link", { name: /Verify credential/ })).toHaveAttribute(
+    "href", "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url",
+  );
+  expect(fabric.getByRole("heading", { name: "Fabric Data Engineer Associate" })).toBeInTheDocument();
+  expect(fabric.getByText("Jun 2025")).toHaveAttribute("datetime", "2025-06-04");
+  expect(within(gallery).getAllByText("Nov 16")).toHaveLength(2);
+  expect(within(gallery).getAllByRole("link", { name: /Verify credential/ })).toHaveLength(cards.length);
+  expect(cards.every(card => card.querySelectorAll("time").length === 1)).toBe(true);
+  expect(gallery).not.toHaveTextContent(/expired|expires|expiration/i);
+});
+
+test.each([
+  ["Data Engineer Associate", "https://credentials.databricks.com/8ca3ee91-7899-4768-8561-b97f73212f26#acc.KTm4D2PX"],
+  ["Fabric Analytics Engineer Associate", "https://learn.microsoft.com/en-us/users/mallikarjunreddy-2285/credentials/4a376e49f70a72db?ref=https%3A%2F%2Fwww.linkedin.com%2F"],
+  ["Fabric Data Engineer Associate", "https://learn.microsoft.com/en-us/users/mallikarjunreddyreddy-8205/credentials/9403c3b7fd194e40?ref=https%3A%2F%2Fwww.linkedin.com%2F"],
+  ["Python Developer Path", "https://learn.mongodb.com/c/FAQbNALQS6iuMPSkPIic8A"],
+])("the %s card opens its direct credential verification URL", (title, href) => {
+  render(<MemoryRouter><PortfolioPage /></MemoryRouter>);
+  const gallery = within(screen.getByRole("list", { name: "Certificates" }));
+  const link = gallery.getByRole("link", { name: `Verify credential: ${title} (opens in a new tab)` });
+  expect(link).toHaveAttribute("href", href);
+  expect(link).toHaveAttribute("target", "_blank");
 });
 
 test("experience lists each employer once with its original logo and link", () => {
@@ -89,7 +114,29 @@ test("experience nests repeat employers' roles with dates, notes, and plain-text
   const employers = within(screen.getByRole("list", { name: "Employers" }));
   expect(employers.getAllByText("Jun 8, 2026 - Present")).toHaveLength(1);
   expect(employers.queryByRole("list", { name: "Roles at NVIDIA" })).not.toBeInTheDocument();
-  expect(screen.getByRole("heading", { name: "Educational Qualifications" })).toBeInTheDocument();
+});
+
+test("education uses the school timeline and preserves its degrees, dates, GPAs, and school links", () => {
+  render(<MemoryRouter><PortfolioPage /></MemoryRouter>);
+  expect(screen.getByRole("heading", { name: "Education", level: 2 })).toBeInTheDocument();
+  const schools = within(screen.getByRole("list", { name: "Schools" }));
+  const expected = [
+    [companies.buffalo, "Master of Science in Data Science", "Aug 2023 – Jan 2025", "GPA 3.86/4.0"],
+    [companies.gitam, "Bachelor of Technology in Computer Science and Engineering", "Jun 2018 – Apr 2022", "GPA 3.6/4.0"],
+  ] as const;
+  const entries = schools.getAllByRole("listitem");
+  expect(entries).toHaveLength(expected.length);
+
+  entries.forEach((entry, index) => {
+    const [{ name, url, logo }, degree, period, gpa] = expected[index];
+    const school = within(entry);
+    const link = school.getByRole("link", { name });
+    expect(link).toHaveAttribute("href", url);
+    expect(link.querySelector("img")).toHaveAttribute("src", logo);
+    expect(school.getByRole("heading", { name: degree, level: 4 })).toBeInTheDocument();
+    expect(school.getByText(period)).toBeInTheDocument();
+    expect(school.getByText(gpa)).toBeInTheDocument();
+  });
 });
 
 test.each([
