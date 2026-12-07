@@ -1,4 +1,5 @@
-import styled from "styled-components";
+import { useId, useState } from "react";
+import styled, { css } from "styled-components";
 import AnimatedSection from "./AnimatedSection";
 import { CompanyLogo } from "./CompanyImpactPreview";
 import ExternalLink from "./ExternalLink";
@@ -15,15 +16,25 @@ function TimelineEntryDetails({ detail, showPeriod = false }: { detail: Timeline
   </>;
 }
 
-export default function OrganizationTimeline({ title, listLabel, groups, highlightFirst = false }: {
-  title: string; listLabel: string; groups: readonly TimelineGroup[]; highlightFirst?: boolean;
+export default function OrganizationTimeline({ title, listLabel, groups, compact = false }: {
+  title: string; listLabel: string; groups: readonly TimelineGroup[]; compact?: boolean;
 }) {
-  return <TimelineStyled>
+  const timelineId = useId();
+  const [expandedDates, setExpandedDates] = useState<string[]>([]);
+  const toggleDates = (name: string) => setExpandedDates(previous =>
+    previous.includes(name) ? previous.filter(value => value !== name) : [...previous, name],
+  );
+
+  return <TimelineStyled $compact={compact}>
     <AnimatedSection><h2>{title}</h2></AnimatedSection>
-    <InnerLayout>
+    <InnerLayout className="timeline-body">
       <ol className="resume-content" role="list" aria-label={listLabel}>
-        {groups.map(({ organization, period, details }, index) => (
-          <li className="timeline-group" key={organization.name} data-highlighted={highlightFirst && index === 0 ? "" : undefined}>
+        {groups.map(({ organization, period, details, employment }, index) => {
+          const expanded = expandedDates.includes(organization.name);
+          const detailsId = `${timelineId}-${index}`;
+          const range = period ?? details[0].period;
+          const breakNotes = employment?.breakNotes ?? [];
+          return <li className="timeline-group" key={organization.name} data-current={employment?.current ? "" : undefined}>
             <div className="timeline-row timeline-heading">
               <h3>
                 <ExternalLink className="timeline-organization" href={organization.url}>
@@ -31,23 +42,37 @@ export default function OrganizationTimeline({ title, listLabel, groups, highlig
                   <span className="timeline-name">{organization.name}</span>
                 </ExternalLink>
               </h3>
-              <p className="timeline-date">{period ?? details[0].period}</p>
+              <div className="timeline-meta">
+                {employment ? <button
+                  type="button"
+                  className="timeline-date timeline-date-toggle"
+                  aria-label={`${range}: exact dates for ${organization.name}`}
+                  aria-expanded={expanded}
+                  aria-controls={detailsId}
+                  title="Show or hide exact dates"
+                  onClick={() => toggleDates(organization.name)}
+                >{range}</button> : <p className="timeline-date">{range}</p>}
+              </div>
             </div>
-            <div className="timeline-details">
-              {details.length === 1 ? <TimelineEntryDetails detail={details[0]} /> : (
+            <div className="timeline-details" id={detailsId}>
+              {details.length === 1 ? <TimelineEntryDetails detail={details[0]} showPeriod={expanded} /> : (
                 <ol className="timeline-subentries" role="list" aria-label={`Roles at ${organization.name}`}>
-                  {details.map(detail => <li key={`${detail.period}-${detail.title}`}><TimelineEntryDetails detail={detail} showPeriod /></li>)}
+                  {details.map(detail => <li key={`${detail.period}-${detail.title}`}><TimelineEntryDetails detail={detail} showPeriod={!employment || expanded} /></li>)}
                 </ol>
               )}
+              {expanded && breakNotes.length > 0 && <p className="timeline-note timeline-breaks">
+                {breakNotes.length === 1 ? "Break" : "Breaks"} between roles: {breakNotes.join("; ")}
+              </p>}
+              {employment?.current && <p className="timeline-current">Currently working</p>}
             </div>
-          </li>
-        ))}
+          </li>;
+        })}
       </ol>
     </InnerLayout>
   </TimelineStyled>;
 }
 
-const TimelineStyled = styled(MainLayout)`
+const TimelineStyled = styled(MainLayout)<{ $compact: boolean }>`
   --badge-size: 3.25rem;
   --badge-center: calc(var(--badge-size) / 2);
   --badge-gap: 1.25rem;
@@ -106,16 +131,38 @@ const TimelineStyled = styled(MainLayout)`
     background: var(--background-dark-grey);
     > span { width: 100%; height: 100%; margin: 0; }
   }
-  .timeline-group[data-highlighted] .timeline-badge {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(var(--primary-color-rgb), .15);
+  .timeline-group[data-current] .timeline-badge {
+    border-color: rgba(var(--primary-color-rgb), .35);
   }
   .timeline-date, .timeline-note {
     color: var(--font-light-color);
     font-size: .9rem;
     line-height: 1.45;
   }
-  .timeline-date { text-align: right; }
+  .timeline-meta, .timeline-date { text-align: right; }
+  .timeline-date-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: .55rem;
+    min-height: 1.75rem;
+    padding: .1rem .15rem;
+    background: none;
+    border: 0;
+    border-radius: .25rem;
+    cursor: pointer;
+    &::after {
+      content: "";
+      width: .4rem;
+      height: .4rem;
+      flex: 0 0 .4rem;
+      border: solid currentColor;
+      border-width: 0 1px 1px 0;
+      transform: translateY(-2px) rotate(45deg);
+    }
+    &[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
+    &:hover, &:focus-visible { color: var(--white-color); }
+  }
   .timeline-details {
     margin-top: .15rem;
     margin-left: var(--content-inset);
@@ -157,14 +204,39 @@ const TimelineStyled = styled(MainLayout)`
       }
     }
   }
+  .timeline-breaks { margin-top: .4rem; }
+  .timeline-current {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    margin-top: .45rem;
+    color: #4ade80;
+    font-size: .85rem;
+    line-height: 1.4;
+    &::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+    .light-theme & { color: #166534; }
+  }
   @media (max-width: 640px) {
     --badge-size: 2.75rem;
     --badge-gap: .85rem;
     --group-gap: 2rem;
 
     .timeline-row { grid-template-columns: minmax(0, 1fr); row-gap: .125rem; }
-    .timeline-heading .timeline-date { margin-left: var(--content-inset); }
-    .timeline-date { text-align: left; }
+    .timeline-meta { margin-left: var(--content-inset); }
+    .timeline-meta, .timeline-date { text-align: left; }
     .timeline-details { margin-top: .4rem; }
   }
+  ${({ $compact }) => $compact && css`
+    position: relative;
+    z-index: 3;
+    background: var(--background-dark-color);
+    --group-gap: 1.6rem;
+    --detail-gap: .65rem;
+
+    .timeline-body { padding-top: 1rem; }
+    @media (max-width: 640px) {
+      --group-gap: 1.25rem;
+      .timeline-meta, .timeline-date { text-align: right; }
+    }
+  `}
 `;

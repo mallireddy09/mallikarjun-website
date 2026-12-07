@@ -59,7 +59,7 @@ export default function PortfolioPage() {
               <ol className="principles-list">{ENGINEERING_PRINCIPLES.map(({ title, text }, i) => <li key={title}><h4><span className="principle-number">{String(i + 1).padStart(2, "0")} / </span>{title}</h4><p>{text}</p></li>)}</ol>
             </aside>
           </div></AnimatedSection>
-        </MainLayout></AboutStyled> : id === "experience" ? <OrganizationTimeline title="Experience" listLabel="Employers" groups={experience} highlightFirst />
+        </MainLayout></AboutStyled> : id === "experience" ? <OrganizationTimeline title="Experience" listLabel="Employers" groups={experience} compact />
           : id === "projects" ? <ProjectsPage /> : id === "skills" ? <MainLayout><Skills /></MainLayout>
           : id === "certifications" ? <CertificationsSection />
           : id === "education" ? <OrganizationTimeline title="Education" listLabel="Schools" groups={education} />

@@ -6,6 +6,7 @@ export interface TimelineGroup {
   organization: Company;
   period?: string;
   details: readonly [TimelineDetail, ...TimelineDetail[]];
+  employment?: { current: boolean; breakNotes: readonly string[] };
 }
 export interface Project { preview?: "finance" | "rocket"; id: number; category: string; image: string; title: string; github?: string; demo?: string; store?: string; }
 export interface Skill { label: string; url: string; }
