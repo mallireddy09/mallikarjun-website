@@ -85,6 +85,8 @@ The menu and page use the same typed section registry, so their order stays alig
 
 Old `/certification` and `#certification` links resolve to `#certifications`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
 
+Experience uses the compact date layout in narrow touch viewports, including iPad Split View: expanded dates sit under their role titles and date toggles are at least 44 CSS pixels tall. Company date ranges stay right-aligned. Full-width iPad and desktop layouts are unchanged.
+
 ## Updating content
 
 | Location | Content |
