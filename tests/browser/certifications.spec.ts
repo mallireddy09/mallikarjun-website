@@ -1,5 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test(`certification card hover respects pointer type and ${reducedMotion} motion`, async ({ page, isMobile }) => {
+    await page.emulateMedia({ reducedMotion });
+    await page.goto("./#certifications");
+
+    const card = page.getByRole("list", { name: "Certificates" }).getByRole("listitem").first();
+    const surface = card.locator(".certificate-card");
+    await card.scrollIntoViewIfNeeded();
+    await expect(card).toHaveAttribute("data-scroll-revealed", "true");
+    if (isMobile) {
+      await card.locator("img").tap();
+    } else {
+      // Hover the bottom edge, which must stay active even as the surface lifts away.
+      const bounds = (await card.boundingBox())!;
+      await card.hover({ position: { x: bounds.width / 2, y: bounds.height - 1 } });
+      expect(await card.evaluate(el => el.matches(":hover"))).toBe(true);
+    }
+
+    const lifts = !isMobile && reducedMotion === "no-preference";
+    await expect(surface).toHaveCSS("transform", lifts ? "matrix(1, 0, 0, 1, 0, -3)" : "none");
+    await page.mouse.move(0, 0);
+    await expect(surface).toHaveCSS("transform", "none");
+  });
+}
+
 test("certifications use compact cards with issued dates and separate artwork and credential links", async ({ page, context, isMobile }, testInfo) => {
   const credly = "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url";
   await context.route(credly, route => route.fulfill({ contentType: "text/html", body: "<title>Credential verification</title>" }));

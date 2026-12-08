@@ -238,5 +238,11 @@ const TimelineStyled = styled(MainLayout)<{ $compact: boolean }>`
       --group-gap: 1.25rem;
       .timeline-meta, .timeline-date { text-align: right; }
     }
+    @media (pointer: coarse) and (max-width: 640px),
+           (pointer: coarse) and (max-width: 960px) and (max-height: 500px) {
+      .timeline-date-toggle { min-height: 44px; }
+      .timeline-details .timeline-row { grid-template-columns: minmax(0, 1fr); row-gap: .125rem; }
+      .timeline-details .timeline-date { text-align: left; }
+    }
   `}
 `;

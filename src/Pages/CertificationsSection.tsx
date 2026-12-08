@@ -2,6 +2,7 @@ import styled from "styled-components";
 import AnimatedSection from "../Components/AnimatedSection";
 import ExternalLink from "../Components/ExternalLink";
 import certificates from "../data/certification";
+import { HOVER_PREVIEW_QUERY } from "../styles/media";
 import { InnerLayout, MainLayout } from "../styles/shared";
 
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
@@ -21,16 +22,18 @@ export default function CertificationsSection() {
         {certificates.map(({ id, title, issuer, image, thumbnail, issuedOn, badge, verificationUrl }) => {
           const viewLabel = badge ? "View badge" : "View certificate";
           return <li className="gallery-item" key={id}>
-            <img className="certificate-thumbnail" src={thumbnail} alt="" loading="lazy" decoding="async" />
-            <div className="certificate-details">
-              <h3>{title}</h3>
-              <p className="certificate-issuer">{issuer}</p>
-              <p className="certificate-issued">Issued <time dateTime={issuedOn}>{formatIssueDate(issuedOn)}</time></p>
-              <div className="certificate-actions">
-                <ExternalLink href={image} aria-label={`${viewLabel}: ${title} (opens in a new tab)`}>{viewLabel}</ExternalLink>
-                <ExternalLink href={verificationUrl} aria-label={`Verify credential: ${title} (opens in a new tab)`}>
-                  Verify credential
-                </ExternalLink>
+            <div className="certificate-card">
+              <img className="certificate-thumbnail" src={thumbnail} alt="" loading="lazy" decoding="async" />
+              <div className="certificate-details">
+                <h3>{title}</h3>
+                <p className="certificate-issuer">{issuer}</p>
+                <p className="certificate-issued">Issued <time dateTime={issuedOn}>{formatIssueDate(issuedOn)}</time></p>
+                <div className="certificate-actions">
+                  <ExternalLink href={image} aria-label={`${viewLabel}: ${title} (opens in a new tab)`}>{viewLabel}</ExternalLink>
+                  <ExternalLink href={verificationUrl} aria-label={`Verify credential: ${title} (opens in a new tab)`}>
+                    Verify credential
+                  </ExternalLink>
+                </div>
               </div>
             </div>
           </li>;
@@ -52,7 +55,8 @@ const CertificationsStyled = styled(MainLayout)`
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: clamp(.875rem, 2vw, 1.25rem);
   }
-  .gallery-item {
+  .gallery-item { display: grid; min-width: 0; }
+  .certificate-card {
     display: grid;
     grid-template-columns: minmax(0, min(34%, 10rem)) minmax(0, 1fr);
     align-items: center;
@@ -63,6 +67,10 @@ const CertificationsStyled = styled(MainLayout)`
     border: 1px solid var(--border-color);
     border-radius: 1rem;
     &:focus-within { border-color: var(--primary-color); }
+  }
+  @media ${HOVER_PREVIEW_QUERY} and (prefers-reduced-motion: no-preference) {
+    .certificate-card { transition: transform .4s cubic-bezier(.16, 1, .3, 1); }
+    .gallery-item:hover > .certificate-card { transform: translateY(-3px); }
   }
   .certificate-thumbnail {
     display: block;

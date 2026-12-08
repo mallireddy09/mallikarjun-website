@@ -79,6 +79,45 @@ test("experience date disclosures work by keyboard and touch without hiding role
   await expect(note).toBeVisible();
 });
 
+for (const { name, width, height, compact } of [
+  { name: "small phone", width: 320, height: 568, compact: true },
+  { name: "large iPhone portrait", width: 430, height: 739, compact: true },
+  { name: "phone landscape", width: 814, height: 380, compact: true },
+  { name: "narrow iPad Split View", width: 620, height: 1194, compact: true },
+  { name: "full-width iPad portrait", width: 834, height: 1194, compact: false },
+]) {
+  test(`expanded Experience dates and tap targets on ${name}`, async ({ page, isMobile }) => {
+    test.skip(!isMobile, "Requires a touch pointer");
+    await page.setViewportSize({ width, height });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./#experience");
+    const section = page.locator("#experience");
+    const trigger = section.getByRole("button", { name: /exact dates for University at Buffalo/ });
+    await expect(trigger).toHaveCSS("min-height", compact ? "44px" : "28px");
+    const range = trigger.locator("..");
+    await expect(range).toHaveCSS("text-align", "right");
+    await trigger.tap();
+
+    const exact = section.getByText("Oct 7, 2023 – Feb 23, 2024", { exact: true });
+    await expect(exact).toHaveCSS("text-align", compact ? "left" : "right");
+    const { date, title } = await exact.evaluate(node => {
+      const bounds = (element: Element) => {
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return { left, right, top, bottom };
+      };
+      return { date: bounds(node), title: bounds(node.previousElementSibling!) };
+    });
+    if (compact) {
+      expect(date.left).toBeCloseTo(title.left, 0);
+      expect(date.top).toBeGreaterThanOrEqual(title.bottom);
+    } else {
+      expect(date.left).toBeGreaterThan(title.right);
+      expect(date.top).toBeLessThan(title.bottom);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
 test("education and experience follow the existing light and dark portfolio accents", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
