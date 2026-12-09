@@ -5,7 +5,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
     await page.emulateMedia({ reducedMotion });
     await page.goto("./#certifications");
 
-    const card = page.getByRole("list", { name: "Certificates" }).getByRole("listitem").first();
+    const card = page.getByRole("list", { name: "Data engineering certifications" }).getByRole("listitem").first();
     const surface = card.locator(".certificate-card");
     await card.scrollIntoViewIfNeeded();
     await expect(card).toHaveAttribute("data-scroll-revealed", "true");
@@ -25,7 +25,7 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
   });
 }
 
-test("certifications use compact cards with issued dates and separate artwork and credential links", async ({ page, context, isMobile }, testInfo) => {
+test("featured certifications use compact cards with verified dates and separate artwork and credential links", async ({ page, context, isMobile }, testInfo) => {
   const credly = "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url";
   await context.route(credly, route => route.fulfill({ contentType: "text/html", body: "<title>Credential verification</title>" }));
   await page.setViewportSize(isMobile ? { width: 375, height: 844 } : { width: 1440, height: 900 });
@@ -33,13 +33,14 @@ test("certifications use compact cards with issued dates and separate artwork an
   await page.goto("./#certifications");
 
   const section = page.locator("#certifications");
-  const gallery = section.getByRole("list", { name: "Certificates" });
+  const gallery = section.getByRole("list", { name: "Data engineering certifications" });
   const cards = gallery.getByRole("listitem");
+  await expect(cards).toHaveCount(4);
   const firstCard = cards.first();
   await expect(firstCard.getByRole("heading")).toHaveText("Professional Data Engineer");
-  await expect(firstCard.getByText("Issued Dec 2026", { exact: true })).toBeVisible();
-  await expect(cards.nth(1).getByText("Issued Jun 2025", { exact: true })).toBeVisible();
-  await expect(gallery).not.toContainText(/expired|expires|expiration/i);
+  await expect(firstCard.getByText("Issued Dec 2026 · Expires Dec 2028", { exact: true })).toBeVisible();
+  await expect(cards.nth(1).getByText("Issued May 2025 · Expires May 2027", { exact: true })).toBeVisible();
+  await expect(cards.nth(2).getByText("Issued Jun 2025", { exact: true })).toBeVisible();
   const image = firstCard.locator("img");
   await image.scrollIntoViewIfNeeded();
   await image.evaluate((art: HTMLImageElement) => art.decode());
@@ -63,24 +64,17 @@ test("certifications use compact cards with issued dates and separate artwork an
   await expect(artwork).toHaveURL(artworkUrl);
   await artwork.close();
   const verifyLink = firstCard.getByRole("link", { name: /Verify credential/ });
-  await expect(verifyLink).toHaveCSS("text-decoration-line", "none");
   const [credential] = await Promise.all([page.waitForEvent("popup"), verifyLink.click()]);
   await expect(credential).toHaveURL(credly);
   await credential.close();
 
-  if (!isMobile) {
-    await section.screenshot({
-      path: testInfo.outputPath("certifications.png"),
-      animations: "disabled",
-      scale: "css",
-      style: ".site-controls { visibility: hidden; }",
-    });
-  }
+  if (!isMobile) await section.screenshot({ path: testInfo.outputPath("certifications.png"), animations: "disabled", scale: "css", style: ".site-controls { visibility: hidden; }" });
 });
 
 test("all eight cards load separate WebP thumbnails without fetching the original PNGs", async ({ page }) => {
-  const stems = ["google_cloud_pde", "fabric_de", "databricks_de", "fabric_ae", "mongodb_python", "google_da", "google_ada", "google_ai"];
-  const originals = stems.map(stem => new RegExp(`/${stem}(?:-[^.]+)?\\.png$`));
+  const featured = ["google_cloud_pde", "databricks_de", "fabric_de", "fabric_ae"];
+  const additional = ["mongodb_python", "google_ai", "google_da", "google_ada"];
+  const originals = [...featured, ...additional].map(stem => new RegExp(`/${stem}(?:-[^.]+)?\\.png$`));
   const requestedArtwork: string[] = [];
   page.on("request", request => {
     const path = new URL(request.url()).pathname;
@@ -89,24 +83,31 @@ test("all eight cards load separate WebP thumbnails without fetching the origina
 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#certifications");
-  const cards = page.getByRole("list", { name: "Certificates" }).getByRole("listitem");
-  await expect(cards).toHaveCount(stems.length);
-
-  for (const [index, stem] of stems.entries()) {
-    const card = cards.nth(index);
-    const thumbnail = card.locator("img");
-    const viewLabel = stem === "google_da" || stem === "google_ada" ? /View badge:/ : /View certificate:/;
-    const artwork = card.getByRole("link", { name: viewLabel });
-    await expect(artwork).toHaveAttribute("href", originals[index]);
-    await expect(thumbnail).toHaveAttribute("loading", "lazy");
-    await thumbnail.scrollIntoViewIfNeeded();
-    const { path, width } = await thumbnail.evaluate(async (image: HTMLImageElement) => {
-      await image.decode();
-      return { path: new URL(image.currentSrc).pathname, width: image.naturalWidth };
-    });
-    expect(path).toMatch(new RegExp(`/${stem}-thumb(?:-[^.]+)?\\.webp$`));
-    expect(width).toBe(384);
+  const more = page.locator("#certifications details.more-certificates");
+  await expect(more).not.toHaveAttribute("open");
+  await more.locator("summary").click();
+  await expect(more).toHaveAttribute("open", "");
+  const groups = [
+    { list: page.getByRole("list", { name: "Data engineering certifications" }), stems: featured },
+    { list: page.getByRole("list", { name: "Additional certifications" }), stems: additional },
+  ];
+  for (const { list, stems } of groups) {
+    const cards = list.getByRole("listitem");
+    await expect(cards).toHaveCount(stems.length);
+    for (const [index, stem] of stems.entries()) {
+      const card = cards.nth(index);
+      const thumbnail = card.locator("img");
+      const viewLabel = stem === "google_da" || stem === "google_ada" ? /View badge:/ : /View certificate:/;
+      await expect(card.getByRole("link", { name: viewLabel })).toHaveAttribute("href", new RegExp(`/${stem}(?:-[^.]+)?\\.png$`));
+      await expect(thumbnail).toHaveAttribute("loading", "lazy");
+      await thumbnail.scrollIntoViewIfNeeded();
+      const { path, width } = await thumbnail.evaluate(async (image: HTMLImageElement) => {
+        await image.decode();
+        return { path: new URL(image.currentSrc).pathname, width: image.naturalWidth };
+      });
+      expect(path).toMatch(new RegExp(`/${stem}-thumb(?:-[^.]+)?\\.webp$`));
+      expect(width).toBe(384);
+    }
   }
-
   expect(requestedArtwork).toEqual([]);
 });

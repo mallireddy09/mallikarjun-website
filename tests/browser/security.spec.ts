@@ -40,25 +40,23 @@ test("deep links respect reduced motion", async ({ page }) => {
   await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test("hero typing follows reduced-motion preference changes", async ({ page }) => {
+test("hero headline is static text and its reveal follows reduced-motion preference changes", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const role = page.locator(".hero-intro .typing");
+  const headline = page.locator(".hero-intro .hero-headline");
+  const segment = headline.locator(".headline-segment").first();
   const cue = page.locator(".scroll-indicator");
   const wheel = cue.locator(".wheel");
   await expect(cue).toHaveCSS("animation-name", "none");
   await expect(wheel).toHaveCSS("animation-name", "none");
-  await expect(role).toHaveText("A Data Engineer");
-  await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(0);
-  await page.waitForTimeout(1600);
-  await expect(role).toHaveText("A Data Engineer");
+  await expect(segment).toHaveCSS("animation-name", "none");
+  await expect(headline).toHaveText("Data Engineer | Distributed Systems | Cloud Data Platforms | Applied AI/ML");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(1);
+  await expect(segment).toHaveCSS("animation-name", "headline-in");
   await expect(cue).toHaveCSS("animation-name", "bounce");
   await expect(wheel).toHaveCSS("animation-name", "scroll-wheel");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(role).toHaveText("A Data Engineer");
-  await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(0);
+  await expect(headline).toHaveText("Data Engineer | Distributed Systems | Cloud Data Platforms | Applied AI/ML");
   await expect(cue).toHaveCSS("animation-name", "none");
   await expect(wheel).toHaveCSS("animation-name", "none");
 });
@@ -99,8 +97,8 @@ test("production bundle renders and preserves navigation under CSP", async ({ pa
     });
   });
   await page.goto("./");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mallikarjun Reddy");
-  await expect(page.locator(".portfolio-section")).toHaveCount(8);
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Mallikarjun Reddy Reddy");
+  await expect(page.locator(".portfolio-section")).toHaveCount(9);
   await page.getByRole("button", { name: "Toggle theme" }).click();
   await expect(page.locator("html")).toHaveClass("light-theme");
   const openMenu = page.getByRole("button", { name: "Open menu", exact: true });

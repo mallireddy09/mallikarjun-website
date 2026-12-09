@@ -12,14 +12,20 @@ function hasDocumentInk(sheet: HTMLCanvasElement | HTMLImageElement) {
   return pixels.some((value, index) => index % 4 === 0 && value < 128 && pixels[index + 3] > 0);
 }
 
-test("the production build includes a standalone Resume route entry", async ({ isMobile }) => {
+test("the production build includes standalone Resume and 404 entries with their own metadata", async ({ isMobile }) => {
   test.skip(isMobile);
   const root = new URL("../../build/", import.meta.url);
-  const [home, resume] = await Promise.all([
+  const [home, resume, missing] = await Promise.all([
     readFile(new URL("index.html", root), "utf8"),
     readFile(new URL("resume/index.html", root), "utf8"),
+    readFile(new URL("404.html", root), "utf8"),
   ]);
-  expect(resume).toBe(home);
+  expect(missing).toBe(home);
+  expect(resume).toContain("<title>Resume | Mallikarjun Reddy Reddy</title>");
+  expect(resume).toContain('<link rel="canonical" href="https://mallireddy09.github.io/mallireddy09/resume/"/>');
+  expect(resume).toContain('<meta property="og:url" content="https://mallireddy09.github.io/mallireddy09/resume/">');
+  const strip = (html: string) => html.replace(/<title>[^<]*<\/title>|<meta (name|property)="(description|og:title|og:description|og:url|twitter:title)" content="[^"]*">|<link rel="canonical"[^>]*>/g, "");
+  expect(strip(resume)).toBe(strip(home));
   expect(resume).toContain('http-equiv="Content-Security-Policy"');
   expect(resume).toMatch(/<script type="module"[^>]+src="\/mallireddy09\/assets\//);
 });
@@ -32,7 +38,7 @@ test("resume icon previews the first PDF page on hover and keyboard focus", asyn
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.getByRole("link", { name: "View résumé", exact: true });
   expect(pdfRequests).toEqual([]);
 
   await resume.hover();
@@ -82,7 +88,7 @@ test("opening Resume and returning preserves the theme and desktop drawer withou
   await expect(html).toHaveClass("light-theme");
   if (!isMobile) await page.getByRole("button", { name: "Close menu", exact: true }).click();
 
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.getByRole("link", { name: "View résumé", exact: true });
   if (isMobile) await resume.tap(); else await resume.click();
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
   await expect(html).toHaveClass("light-theme");
@@ -99,7 +105,7 @@ test("resume logo opens the full document and downloads the exact original PDF",
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("./");
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.getByRole("link", { name: "View résumé", exact: true });
   await expect(resume).toHaveAttribute("href", "/mallireddy09/resume/");
   if (isMobile) await resume.tap(); else await resume.click();
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
@@ -107,7 +113,7 @@ test("resume logo opens the full document and downloads the exact original PDF",
 
   // Reload the shareable document URL independently of the homepage.
   expect((await page.reload())?.status()).toBe(200);
-  await expect(page).toHaveTitle("Resume | Mallikarjun Reddy");
+  await expect(page).toHaveTitle("Resume | Mallikarjun Reddy Reddy");
   const document = page.getByRole("region", { name: "Resume document" });
   await expect(document.getByRole("figure")).toHaveCount(3);
   await expect(document.getByRole("figure", { name: "Resume page 1" })).toContainText("NVIDIA Corporation");
@@ -135,7 +141,7 @@ test("resume logo opens the full document and downloads the exact original PDF",
   expect(box.x).toBeGreaterThan(page.viewportSize()!.width / 2);
   expect(box.y).toBeLessThan(60);
   const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.click()]);
-  expect(download.suggestedFilename()).toBe("Mallikarjun_Resume_1.pdf");
+  expect(download.suggestedFilename()).toBe("Mallikarjun_Reddy_Reddy_Resume.pdf");
   const [actual, original] = await Promise.all([
     readFile(await download.path()),
     readFile(new URL("../../src/data/Mallikarjun_Resume.pdf", import.meta.url)),
@@ -195,7 +201,7 @@ test("the links printed on the resume can be opened by mouse, touch, and keyboar
     await page.keyboard.press("Enter");
   }
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
-  await expect(page.getByRole("link", { name: "Resume", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "View résumé", exact: true })).toBeVisible();
 });
 
 test("the blue glass download button stays readable in both themes", async ({ page, isMobile }) => {
@@ -238,3 +244,20 @@ test("the blue glass download button stays readable in both themes", async ({ pa
     }
   }
 });
+
+for (const { name, scope } of [{ name: "Download Résumé", scope: ".hero-actions" }, { name: "Download résumé (PDF)", scope: "#contact" }]) {
+  test(`the "${name}" link downloads the exact original PDF without leaving the page`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("./");
+    const link = page.locator(scope).getByRole("link", { name, exact: true });
+    await link.scrollIntoViewIfNeeded();
+    const [download] = await Promise.all([page.waitForEvent("download"), link.click()]);
+    expect(download.suggestedFilename()).toBe("Mallikarjun_Reddy_Reddy_Resume.pdf");
+    const [actual, original] = await Promise.all([
+      readFile(await download.path()),
+      readFile(new URL("../../src/data/Mallikarjun_Resume.pdf", import.meta.url)),
+    ]);
+    expect(actual.equals(original)).toBe(true);
+    await expect(page).toHaveURL(/\/mallireddy09\/$/);
+  });
+}

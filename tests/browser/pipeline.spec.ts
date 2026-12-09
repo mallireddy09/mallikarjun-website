@@ -39,7 +39,7 @@ for (const theme of ["dark", "light"]) {
 
 test("phone-sized screens keep every example inside the viewport", async ({ page }, testInfo) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  if (testInfo.project.name === "desktop") {
+  if (!testInfo.project.use.isMobile) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("./");
     await page.locator(".hero-art").getByRole("button", { name: "Databases", exact: true }).hover();
@@ -52,13 +52,13 @@ test("phone-sized screens keep every example inside the viewport", async ({ page
     await page.goto("./");
     const database = page.locator(".hero-art").getByRole("button", { name: "Databases", exact: true });
     await database.hover();
-    if (testInfo.project.name === "desktop") {
+    if (!testInfo.project.use.isMobile) {
       await expect(page.getByRole("dialog", { name: "Databases", exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
     } else expect(await page.getByRole("dialog").count()).toBe(0);
     for (const stage of stages) {
       const node = page.locator(".hero-art").getByRole("button", { name: stage.name, exact: true });
-      if (testInfo.project.name === "mobile") await node.tap(); else await node.click();
+      if (testInfo.project.use.isMobile) await node.tap(); else await node.click();
       const dialog = page.getByRole("dialog", { name: stage.name, exact: true });
       await expect(dialog).toBeVisible();
       const bounds = (await dialog.boundingBox())!;

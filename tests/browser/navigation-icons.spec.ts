@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 const icons = [
-  { id: "home", animation: "door-open" }, { id: "about", animation: "info-spin" },
+  { id: "home", animation: "door-open" }, { id: "about", animation: "info-spin" }, { id: "principles", animation: "bubble-pop" },
   { id: "experience", animation: "bag-open" }, { id: "projects", animation: "project-fan" },
   { id: "skills", animation: "bulb-light" }, { id: "certifications", animation: "award-pop" },
   { id: "education", animation: "page-turn" },

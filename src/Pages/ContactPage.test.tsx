@@ -1,7 +1,8 @@
 import { vi } from "vitest";
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import ContactPage from "./ContactPage";
 import { PROFILE } from "../data/profile";
+import { RESUME_FILE_NAME, resumePdf } from "../data/resume";
 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
@@ -10,6 +11,21 @@ test("contact provides a direct email link without an expandable form", () => {
   expect(screen.getByRole("link", { name: "Say hello" })).toHaveAttribute("href", `mailto:${PROFILE.email}`);
   expect(container.querySelector("details")).toBeNull();
   expect(container.querySelector("form")).toBeNull();
+});
+
+test("contact lists the visible email, profiles, and resume download with safe link behavior", () => {
+  render(<ContactPage />);
+  const links = within(screen.getByRole("list", { name: "Contact links" }));
+  expect(links.getByRole("link", { name: PROFILE.email })).toHaveAttribute("href", `mailto:${PROFILE.email}`);
+  for (const [label, href] of [["LinkedIn", PROFILE.linkedin], ["GitHub", PROFILE.github], ["X", PROFILE.twitter]]) {
+    const link = links.getByRole("link", { name: `${label} (opens in a new tab)` });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("target", "_blank");
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  const resume = links.getByRole("link", { name: "Download résumé (PDF)" });
+  expect(resume).toHaveAttribute("href", resumePdf);
+  expect(resume).toHaveAttribute("download", RESUME_FILE_NAME);
 });
 
 test("copy email reports success", async () => {

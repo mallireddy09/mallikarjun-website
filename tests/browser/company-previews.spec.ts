@@ -74,7 +74,7 @@ test("keyboard users can preview companies and dismiss with Escape", async ({ pa
     await page.waitForTimeout(200);
     await expect(page.getByRole("tooltip")).toBeVisible();
   }
-  await page.getByText("ENGINEERING IMPACT AT:", { exact: true }).click();
+  await page.getByRole("heading", { name: "Organizations and platforms supported", exact: true }).click();
   await expect(page.getByRole("tooltip")).toBeHidden();
   expect(errors).toEqual([]);
 });

@@ -1,8 +1,13 @@
 import { render, screen } from "@testing-library/react";
 import Title from "./Title";
 
-test("decorative title text is excluded from the heading's accessible name", () => {
-  render(<Title title="Skills" span="skills" />);
-  expect(screen.getByRole("heading", { level: 2, name: "Skills" })).toBeInTheDocument();
-  expect(screen.getByText("skills", { exact: true })).toBeVisible();
+test("the section title renders its text exactly once", () => {
+  const { container } = render(<Title title="Technical Expertise" />);
+  expect(screen.getByRole("heading", { level: 2, name: "Technical Expertise" })).toBeInTheDocument();
+  expect(container.textContent).toBe("Technical Expertise");
+});
+
+test("an optional introduction follows the heading", () => {
+  render(<Title title="Featured Projects" intro="Personal and academic work." />);
+  expect(screen.getByRole("heading", { level: 2 }).nextElementSibling).toHaveTextContent("Personal and academic work.");
 });

@@ -19,54 +19,59 @@ export interface Certification {
   id: number;
   title: string;
   issuer: string;
-  issuedOn: string; // YYYY-MM-DD, or MM-DD when only the month and day are known.
+  /** YYYY-MM-DD; omitted when the year is unknown. */
+  issuedOn?: string;
+  /** Set only when the issuer's public verification page states an expiry. */
+  expiresOn?: string;
   image: string;
   thumbnail: string;
   badge?: boolean;
   verificationUrl: string;
 }
 
-const certificates: readonly Certification[] = [
+/** Data engineering credentials, in display priority order. */
+export const featuredCertificates: readonly Certification[] = [
   {
-    id: 7, title: "Professional Data Engineer", issuer: "Google Cloud Certified",
-    issuedOn: "2026-12-04", image: googleCloudCertificate, thumbnail: googleCloudThumbnail,
+    id: 7, title: "Professional Data Engineer", issuer: "Google Cloud",
+    issuedOn: "2026-12-04", expiresOn: "2028-12-04", image: googleCloudCertificate, thumbnail: googleCloudThumbnail,
     verificationUrl: "https://www.credly.com/badges/e685f75e-fefa-4d3e-80a3-2ff35a80293a/public_url",
   },
   {
-    id: 0, title: "Fabric Data Engineer Associate", issuer: "Microsoft Certified",
+    id: 1, title: "Databricks Certified Data Engineer Associate", issuer: "Databricks",
+    issuedOn: "2025-05-07", expiresOn: "2027-05-07", image: databricks_de, thumbnail: databricksDeThumbnail,
+    verificationUrl: "https://credentials.databricks.com/8ca3ee91-7899-4768-8561-b97f73212f26#acc.KTm4D2PX",
+  },
+  {
+    id: 0, title: "Microsoft Certified: Fabric Data Engineer Associate", issuer: "Microsoft",
     issuedOn: "2025-06-04", image: fabric_de, thumbnail: fabricDeThumbnail,
     verificationUrl: "https://learn.microsoft.com/en-us/users/mallikarjunreddyreddy-8205/credentials/9403c3b7fd194e40?ref=https%3A%2F%2Fwww.linkedin.com%2F",
   },
   {
-    id: 1, title: "Data Engineer Associate", issuer: "Databricks Certified",
-    issuedOn: "2025-05-07", image: databricks_de, thumbnail: databricksDeThumbnail,
-    verificationUrl: "https://credentials.databricks.com/8ca3ee91-7899-4768-8561-b97f73212f26#acc.KTm4D2PX",
-  },
-  {
-    id: 2, title: "Fabric Analytics Engineer Associate", issuer: "Microsoft Certified",
+    id: 2, title: "Microsoft Certified: Fabric Analytics Engineer Associate", issuer: "Microsoft",
     issuedOn: "2025-12-17", image: fabric_ae, thumbnail: fabricAeThumbnail,
     verificationUrl: "https://learn.microsoft.com/en-us/users/mallikarjunreddy-2285/credentials/4a376e49f70a72db?ref=https%3A%2F%2Fwww.linkedin.com%2F",
   },
+];
+
+export const additionalCertificates: readonly Certification[] = [
   {
     id: 4, title: "Python Developer Path", issuer: "MongoDB",
     issuedOn: "2025-12-14", image: mongodb_python, thumbnail: mongodbPythonThumbnail,
     verificationUrl: "https://learn.mongodb.com/c/FAQbNALQS6iuMPSkPIic8A",
   },
   {
-    id: 5, title: "Google Data Analytics Professional Certificate", issuer: "Google · Coursera",
-    issuedOn: "11-16", image: google_da, thumbnail: googleDaThumbnail, badge: true,
-    verificationUrl: "https://www.coursera.org/account/accomplishments/professional-cert/YZ8AU1NDBEO3",
-  },
-  {
-    id: 6, title: "Google Advanced Data Analytics Professional Certificate", issuer: "Google · Coursera",
-    issuedOn: "11-16", image: google_ada, thumbnail: googleAdaThumbnail, badge: true,
-    verificationUrl: "https://www.coursera.org/account/accomplishments/professional-cert/TUFMXDMX0KHC",
-  },
-  {
     id: 3, title: "Google AI Professional Certificate", issuer: "Google · Coursera",
     issuedOn: "2026-03-01", image: google_ai, thumbnail: googleAiThumbnail,
     verificationUrl: "https://coursera.org/verify/professional-cert/HGEI9QEU0QTD",
   },
+  {
+    id: 5, title: "Google Data Analytics Professional Certificate", issuer: "Google · Coursera",
+    image: google_da, thumbnail: googleDaThumbnail, badge: true,
+    verificationUrl: "https://www.coursera.org/account/accomplishments/professional-cert/YZ8AU1NDBEO3",
+  },
+  {
+    id: 6, title: "Google Advanced Data Analytics Professional Certificate", issuer: "Google · Coursera",
+    image: google_ada, thumbnail: googleAdaThumbnail, badge: true,
+    verificationUrl: "https://www.coursera.org/account/accomplishments/professional-cert/TUFMXDMX0KHC",
+  },
 ];
-
-export default certificates;

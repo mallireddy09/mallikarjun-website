@@ -4,9 +4,9 @@ import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import { getCachedFinanceRender } from "./Components/ProjectPreview";
 import PipelineExample from "./Components/PipelineExample";
-import StageTypedText from "./Components/StageTypedText";
+import StageReveal from "./Components/StageReveal";
 import ContactPage from "./Pages/ContactPage";
-import PortfolioPage, { pathToSectionId } from "./Pages/PortfolioPage";
+import PortfolioPage from "./Pages/PortfolioPage";
 import ProjectsPage from "./Pages/ProjectsPage";
 import {
   buildMoneyFrame,
@@ -22,7 +22,7 @@ import {
   phoneDemoTab,
 } from "./data/projectDemo";
 import projects from "./data/projects";
-import { resolveSectionId, SECTIONS } from "./data/sections";
+import { pathToSectionId, resolveSectionId, SECTIONS } from "./data/sections";
 import { scrollToSection } from "./helper/navigation";
 import { publicAsset } from "./helper/publicAsset";
 import { initSkillSphere } from "./helper/sphere";
@@ -264,27 +264,16 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
     }
   });
 
-  test("Bug #9 (commits bda263b, 0512b45): StageTypedText prefix length is monotonic and cancels cleanly on stage changes", () => {
+  test("Bug #9 (commits bda263b, 0512b45; duplicate copy in V2): stage text is always rendered exactly once and needs no timers", () => {
     vi.useFakeTimers();
     const rng = createPrng(909);
-    vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-    const { container, rerender, unmount } = render(<StageTypedText text="Initial" animate duration={400} delay={100} />);
+    const { container, rerender, unmount } = render(<StageReveal text="Initial" animate duration={400} delay={100} />);
 
     for (let i = 0; i < 40; i++) {
       const text = `Stage-${i}-${rng.string(rng.int(5, 40))}`;
-      const duration = rng.int(60, 800);
-      const delay = rng.int(0, 300);
-      rerender(<StageTypedText text={text} animate duration={duration} delay={delay} />);
-
-      let prevLen = 0;
-      for (let elapsed = 0; elapsed <= delay + duration + 60; elapsed += 40) {
-        act(() => { vi.advanceTimersByTime(40); });
-        const content = container.querySelector(".type-visible")!.textContent!;
-        expect(text.startsWith(content)).toBe(true);
-        expect(content.length).toBeGreaterThanOrEqual(prevLen);
-        prevLen = content.length;
-      }
-      expect(container.querySelector(".type-visible")!.textContent).toBe(text);
+      rerender(<StageReveal text={text} animate={rng.next() > 0.3} duration={rng.int(60, 800)} delay={rng.int(0, 300)} />);
+      expect(container.textContent).toBe(text);
+      expect(container.querySelectorAll(".stage-reveal")).toHaveLength(1);
       expect(vi.getTimerCount()).toBe(0);
     }
     unmount();

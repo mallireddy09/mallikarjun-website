@@ -1,23 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import usePlaybackEligibility from "./usePlaybackEligibility";
 
 export default function useProjectPlayback(ready = true, smooth = false) {
   const ref = useRef<HTMLDivElement>(null);
   const elapsed = useRef(0);
   const [time, setTime] = useState(0);
-  const [eligible, setEligible] = useState(false);
+  const { eligible, reducedMotion } = usePlaybackEligibility(ref);
   const running = eligible && ready;
-  const [reducedMotion, setReducedMotion] = useState(() => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches));
-  useEffect(() => {
-    const media = window.matchMedia?.("(prefers-reduced-motion: reduce)");
-    let visible = false;
-    const update = () => { const rm = Boolean(media?.matches); setReducedMotion(rm); setEligible(visible && !rm && !document.hidden); };
-    const observer = window.IntersectionObserver ? new IntersectionObserver(entries => { visible = entries[0]?.isIntersecting ?? false; update(); }, { threshold: 0.12 }) : null;
-    if (ref.current && observer) observer.observe(ref.current);
-    media?.addEventListener("change", update);
-    document.addEventListener("visibilitychange", update);
-    update();
-    return () => { observer?.disconnect(); media?.removeEventListener("change", update); document.removeEventListener("visibilitychange", update); };
-  }, []);
   useLayoutEffect(() => {
     if (!running) return;
     let previous = performance.now(), frame = 0;

@@ -6,9 +6,10 @@ The financial metrics and flight telemetry are simulated demo data. Finance uses
 
 Created with the built-in imagegen tool. The original portfolio artwork was used as the edit target and remains unchanged.
 
-- Background: `public/images/3d/spacex-pad-live.jpg` — generated as a PNG, then JPEG-encoded at quality 85 for web delivery.
-- Rocket: `public/images/3d/spacex-rocket-live.png` — transparent cutout, original alpha preserved.
-- Original reference: `public/images/3d/spacex-3d.webp`.
+- Background: `assets-src/images/3d/spacex-pad-live.jpg` — generated as a PNG, then JPEG-encoded at quality 85. The site ships the WebP derived from it.
+- Rocket: `assets-src/images/3d/spacex-rocket-live.png` — transparent cutout, original alpha preserved. The site ships the WebP derived from it.
+- Original reference: `assets-src/images/3d/spacex-3d.webp`.
+- Sources live outside `public/` so they are not deployed; `node scripts/generate-image-previews.mjs` regenerates the WebP files.
 - Finance: rendered SVG interface and chart, with no rasterized text or baked-in numbers.
 
 ## Final prompts

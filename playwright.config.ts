@@ -7,6 +7,11 @@ export default defineConfig({
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "mobile", use: { ...devices["Pixel 7"] } },
+    // Opt-in cross-engine runs: PLAYWRIGHT_ALL_BROWSERS=1 npm run test:browser -- --project=firefox --project=webkit
+    ...(process.env.PLAYWRIGHT_ALL_BROWSERS ? [
+      { name: "firefox", use: { ...devices["Desktop Firefox"] } },
+      { name: "webkit", use: { ...devices["Desktop Safari"] } },
+    ] : []),
   ],
   webServer: {
     command: "npm run preview -- --base=/mallireddy09/ --port=4174",

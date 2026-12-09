@@ -1,9 +1,10 @@
 import { publicAsset } from "../helper/publicAsset";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import styled from "styled-components";
-import { ReactTyped as Typed } from "react-typed";
+import MailOutlineRoundedIcon from "@mui/icons-material/MailOutlineRounded";
 import PrimaryButton from "../Components/PrimaryButton";
-import { PROFILE, HERO_ROLES, HERO_SUMMARY, PAST_IMPACT } from "../data/profile";
+import { PROFILE, HEADLINE, HERO_SUMMARY, ORGANIZATIONS_SUPPORTED } from "../data/profile";
+import { RESUME_FILE_NAME, resumePdf } from "../data/resume";
 import ExternalLink from "../Components/ExternalLink";
 import ProfileLinkPreview from "../Components/ProfileLinkPreview";
 import { gradientText } from "../styles/shared";
@@ -18,41 +19,45 @@ const SOCIAL_LINKS = [
 ];
 
 export default function HomePage() {
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [hasScrolled, setHasScrolled] = useState(() => window.scrollY > 24);
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(preference.matches), updateScroll = () => setHasScrolled(window.scrollY > 24);
-    update(); updateScroll();
-    preference.addEventListener("change", update); window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => { preference.removeEventListener("change", update); window.removeEventListener("scroll", updateScroll); };
+    const updateScroll = () => setHasScrolled(window.scrollY > 24);
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    return () => window.removeEventListener("scroll", updateScroll);
   }, []);
 
   return <HomePageStyled>
     <div className="hero-content"><div className="typography">
       <div className="hero-main">
         <div className="hero-intro">
-          <h1><span className="greeting">Hi, I'm</span> <span className="myname gradient-text">{PROFILE.name}</span></h1>
-          <h5 aria-label="Data Engineer, AI/ML Engineer, and Cloud Platform Engineer">
-            <span aria-hidden="true">{reducedMotion ? <span className="typing">{HERO_ROLES[0]}</span> : <Typed strings={HERO_ROLES} typeSpeed={80} backSpeed={40} loop className="typing" />}</span>
-          </h5>
-          <p>{HERO_SUMMARY}</p>
-          <div className="social">
-            <div className="hero-actions"><PrimaryButton title="Resume" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume" }} /></div>
+          <h1 className="gradient-text">{PROFILE.name}</h1>
+          <p className="hero-headline">{HEADLINE.map((segment, index) => <Fragment key={segment}>
+            {index > 0 && <> <span className="headline-divider" aria-hidden="true">|</span> </>}
+            <span className="headline-segment" style={{ animationDelay: `${index * 120}ms` }}>{segment}</span>
+          </Fragment>)}</p>
+          <p className="hero-summary">{HERO_SUMMARY}</p>
+          <div className="hero-actions">
+            <PrimaryButton title="Explore My Work" href="#experience" solid />
+            <PrimaryButton title="Download Résumé" href={resumePdf} download={RESUME_FILE_NAME} showDownloadIcon />
+          </div>
+          <div className="social" aria-label="Profiles and contact">
+            <PrimaryButton title="View résumé" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume" }} />
             <div className="icons">
               {SOCIAL_LINKS.map(({ key, href, label, image, className, preview }) => (
                 <ProfileLinkPreview key={key} label={label} href={href} {...preview}>
                   <ExternalLink href={href} aria-label={label} className={className}><img className="social-art" src={image} alt="" width="48" height="48" /></ExternalLink>
                 </ProfileLinkPreview>
               ))}
+              <a className="icon i-email" href={`mailto:${PROFILE.email}`} aria-label={`Email ${PROFILE.email}`}><MailOutlineRoundedIcon aria-hidden="true" /></a>
             </div>
           </div>
         </div>
         <LiveDataPipeline />
       </div>
-      <div className="impact-bar" aria-label="Engineering impact at">
-        <span className="impact-label">ENGINEERING IMPACT AT:</span>
-        <ul>{PAST_IMPACT.map(company => <li key={company.name}><CompanyImpactPreview company={company} /></li>)}</ul>
+      <div className="impact-bar">
+        <h2 className="impact-label" id="organizations-supported">Organizations and platforms supported</h2>
+        <ul aria-labelledby="organizations-supported">{ORGANIZATIONS_SUPPORTED.map(company => <li key={company.name}><CompanyImpactPreview company={company} /></li>)}</ul>
       </div>
     </div></div>
     <div className={`scroll-indicator${hasScrolled ? " is-hidden" : ""}`} aria-hidden="true"><div className="mouse"><div className="wheel" /></div></div>
@@ -61,31 +66,35 @@ export default function HomePage() {
 
 const HomePageStyled = styled.header`
   width: 100%; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; position: relative; overflow: hidden;
-  .hero-main { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: end; gap: 28px; }
+  .hero-main { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: center; gap: 28px; }
   .hero-intro { min-width: 0; }
-  .hero-art { position: absolute; right: 0; top: 0; width: calc((100% - 28px) * .45); max-width: 420px; height: 100%; }
-  .icons .social-art { display: block; width: 48px; height: 48px; object-fit: contain; }
-  @media(max-width: 700px) { .hero-main { grid-template-columns: minmax(0, 1fr); gap: 24px; } .hero-art { position: relative; right: auto; top: auto; width: min(100%, 360px); height: auto; aspect-ratio: 600 / 630; justify-self: center; } }
-  .typing { font-weight: 300; color: var(--primary-color); } .gradient-text { ${gradientText} }
+  @media(max-width: 700px) { .hero-main { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+  .gradient-text { ${gradientText} }
   .typography { position: relative; min-width: 0; max-width: 100%; margin: 0; line-height: 1.5; z-index: 1;
-    h1 { font-size: clamp(2.1rem, 3.7vw, 3.6rem); margin-bottom: 1rem; .greeting { display: block; font-size: 0.55em; font-weight: 500; color: var(--white-color); margin-bottom: 0.4rem; } }
-    h5 { margin-bottom: 1rem; } p { max-width: min(100%, 470px); color: var(--font-light-color); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
-    .social { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.5rem;
-      .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; } a { display: inline-flex; align-items: center; }
-      .icons { display: flex; align-items: center; gap: 0.5rem;
-        .icon { border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; -webkit-tap-highlight-color: transparent;
-          &:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); } svg { margin: 0; font-size: 1.25rem; }
+    h1 { font-size: clamp(2.1rem, 4vw, 3.6rem); margin-bottom: .75rem; }
+    .hero-headline { display: flex; flex-wrap: wrap; gap: .25rem .6rem; margin-bottom: 1rem; color: var(--white-color); font-size: clamp(1rem, 1.6vw, 1.2rem); font-weight: 700; line-height: 1.5; }
+    .headline-segment { color: inherit; animation: headline-in .5s ease-out both; }
+    .headline-segment:first-child { color: var(--primary-color); }
+    .headline-divider { color: var(--font-light-color); font-weight: 400; }
+    .hero-summary { max-width: min(100%, 520px); color: var(--font-light-color); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 1.5rem; }
+    .social { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1.25rem;
+      a { display: inline-flex; align-items: center; }
+      .icons { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem;
+        .icon { border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; transition: border-color .3s, box-shadow .3s, transform .3s; cursor: pointer; -webkit-tap-highlight-color: transparent;
+          &:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); }
         }
+        .social-art { display: block; width: 48px; height: 48px; object-fit: contain; }
+        .i-email { color: var(--white-color); svg { font-size: 1.6rem; } }
       }
-      @media screen and (max-width: 480px) { gap: 0.65rem; }
-      .i-github:hover { border-color: var(--white-color); color: var(--white-color); } .i-linkedin:hover { border-color: #0077b5; color: #0077b5; box-shadow: 0 4px 12px rgba(0, 119, 181, 0.3); }
+      .i-github:hover { border-color: var(--white-color); } .i-linkedin:hover { border-color: #0077b5; box-shadow: 0 4px 12px rgba(0, 119, 181, 0.3); }
     }
   }
+  @keyframes headline-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   .hero-content { width: min(100%, 1400px); margin: 0 auto; padding: calc(var(--fixed-chrome) + 1rem) 3rem 2rem; position: relative; z-index: 1; }
   .impact-bar { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);
     .impact-company { display: inline-flex; align-items: center; gap: .45rem; transition: transform .4s cubic-bezier(.16, 1, .3, 1); } li:hover .impact-company { transform: translateY(-3px); }
-    @media(prefers-reduced-motion: reduce) { .impact-company { transition: none; } li:hover .impact-company { transform: none; } }
-    .impact-label { font-size: 0.65rem; letter-spacing: 0.12em; color: var(--font-light-color); }
+    .impact-label { font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--font-light-color); }
     ul { display: flex; flex-wrap: wrap; gap: 0.45rem 0.75rem; margin-top: 0.4rem; color: var(--white-color); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; li { display: inline-flex; align-items: center; gap: 0.45rem; &:not(:last-child)::after { content: "·"; margin-left: 0.75rem; color: var(--primary-color); } } }
   }
   @media screen and (max-width: 1000px) { .hero-content { padding: calc(var(--fixed-chrome) + 1rem) 1.75rem 2.5rem; } }
@@ -96,7 +105,11 @@ const HomePageStyled = styled.header`
     @media screen and (max-width: 768px) { display: none; }
   }
   @media ${DRAWER_MEDIA} { height: auto; min-height: 0; .scroll-indicator { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .scroll-indicator, .scroll-indicator .mouse .wheel { animation: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .scroll-indicator, .scroll-indicator .mouse .wheel, .typography .headline-segment { animation: none; }
+    .impact-company, .typography .social .icons .icon { transition: none; }
+    li:hover .impact-company, .typography .social .icons .icon:hover { transform: none; }
+  }
   @keyframes bounce { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
   @keyframes scroll-wheel { 0% { opacity: 1; top: 6px; } 100% { opacity: 0; top: 20px; } }
 `;

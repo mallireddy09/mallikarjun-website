@@ -4,13 +4,14 @@ import styled from "styled-components";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import ArrowBackRoundedIcon from "@mui/icons-material/ArrowBackRounded";
 import ResumePdfViewer from "../Components/ResumePdfViewer";
-import resumePdf from "../data/Mallikarjun_Resume.pdf?url&no-inline";
+import { PROFILE } from "../data/profile";
+import { RESUME_FILE_NAME, resumePdf } from "../data/resume";
 import { lightLiquidGlass } from "../styles/shared";
 
 export default function ResumePage() {
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Resume | Mallikarjun Reddy";
+    document.title = `Resume | ${PROFILE.name}`;
     window.scrollTo(0, 0);
     return () => { document.title = previousTitle; };
   }, []);
@@ -28,7 +29,7 @@ export default function ResumePage() {
         <div className="topbar-right">
           <a
             href={resumePdf}
-            download="Mallikarjun_Resume_1.pdf"
+            download={RESUME_FILE_NAME}
             className="download-resume-btn"
             aria-label="Download Resume"
           >

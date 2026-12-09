@@ -1,6 +1,6 @@
 # Mallikarjun Reddy — Portfolio
 
-Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The site showcases experience, skills, education, projects, and certifications.
+Personal portfolio for Mallikarjun Reddy Reddy, Data Engineer (Distributed Systems, Cloud Data Platforms, Applied AI/ML). The site covers professional experience, engineering principles, technical expertise, projects, certifications, and education.
 
 **Live site:** [mallireddy09.github.io/mallireddy09/](https://mallireddy09.github.io/mallireddy09/)
 
@@ -8,26 +8,27 @@ Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The
 
 ## Features
 
-- One continuous portfolio page with instant sidebar navigation and content that smoothly reveals on scroll
-- Sidebar open by default beside desktop content, with a three-dot toggle; phones/tablets start closed with a hamburger toggle
-- Light and dark themes, particle effects, and animated role text
-- The skills sphere pauses off-screen and in hidden tabs, with a static view for reduced motion
-- A split hero with a live top-to-bottom data pipeline, 3D icons, matching circular Resume/social buttons, and an engineering impact bar
-- Three-paragraph About narrative with a liquid-glass engineering principles card
-- A compact skills sphere, interactive pipeline stages with typed descriptions, and six expandable skill groups linked to official documentation
-- Rounded project cards with category filters, clickable image/title links, a 3D finance phone and pie chart, and an animated SpaceX launch/landing preview
-- GitHub, LinkedIn, and X previews open on hover or in touch dialogs. Resume previews the first page on hover or keyboard focus; activating the link opens the full document.
+- One continuous portfolio page with instant sidebar navigation and content that reveals on scroll
+- Sidebar open by default beside desktop content, with a three-dot toggle; phones/tablets start closed with a hamburger toggle. While the drawer is open the page behind it is inert, and choosing a section moves focus to it.
+- Light and dark themes and a particle background; the particle engine and the résumé viewer load as separate chunks
+- A hero with the name, the headline *Data Engineer | Distributed Systems | Cloud Data Platforms | Applied AI/ML*, **Explore My Work** and **Download Résumé** actions, profile and email links, a live data pipeline diagram, and an "Organizations and platforms supported" bar
+- A 100–140 word About section and an Engineering Principles section that ties each principle to concrete practices
+- Professional Experience as one card per engagement: title, employer, client, engagement type, and a Month YYYY duration, with résumé highlights
+- Technical Expertise with an always-visible Core Expertise grid, the interactive pipeline stages, and a collapsed Additional Technologies list; a compact skills sphere sits beside the heading
+- Featured Projects as case studies (provenance, simulation notice, problem, data flow, results, stack, source link) with the 3D finance phone and the SpaceX launch/landing preview
+- Four featured data engineering certifications, with expiry dates where the issuer's verification page states them, and four more in an expandable list
 - Animated navigation icons, an emerging profile portrait, and company scenes for NVIDIA, Microsoft, The Home Depot, and Uber
-- Selected certifications, controlled by `src/data/certification.ts`
-- A liquid-glass contact panel with an animated mail link and a copy-email confirmation that resets after ten seconds
+- A contact panel with the visible email address, LinkedIn, GitHub, X, a résumé download, and a copy-email confirmation that resets after ten seconds
+- A standalone not-found page for unknown paths; legacy section paths such as `/about` still resolve to their sections
+- Infinite animations (hero rails, Skills flow, project previews, skills sphere) pause off screen, in hidden tabs, and under reduced motion
 
 ## Stack
 
 - React 19.3.1 + TypeScript 7.0.2/TSX + Vite 8.3.5
 - React Router 7
 - styled-components 6.6 + MUI 9.5
-- @tsparticles/react + @tsparticles/slim 4.4, react-typed
-- Vitest 5.0.5 + Playwright 1.64.1
+- @tsparticles/react + @tsparticles/slim 4.4
+- Vitest 5.0.5 + Playwright 1.64.1 + @axe-core/playwright 4.14.1 (accessibility checks)
 
 Direct dependencies are pinned to stable releases checked on October 25, 2026. Node.js uses the latest 24.x LTS patch, with `@types/node` kept on the matching 24.x release line. The workflow uses Ubuntu 24.04 LTS and SHA-pinned Actions with Node 24 runtimes. Dependency versions and their complete resolved tree are recorded in `package.json` and `package-lock.json`.
 
@@ -75,28 +76,32 @@ The menu and page use the same typed section registry, so their order stays alig
 | Anchor | Section |
 |-------|---------|
 | `#home` | Home |
-| `#about` | About |
-| `#experience` | Experience |
-| `#projects` | Projects |
-| `#skills` | Skills |
+| `#about` | About Me |
+| `#principles` | Engineering Principles |
+| `#experience` | Professional Experience |
+| `#skills` | Technical Expertise |
+| `#projects` | Featured Projects |
 | `#certifications` | Certifications |
 | `#education` | Education |
 | `#contact` | Contact |
 
-Old `/certification` and `#certification` links resolve to `#certifications`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
+Old `/certification` and `#certification` links resolve to `#certifications`, and `#expertise` resolves to `#skills`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout. Any other path, including paths below `/resume/`, shows the not-found page.
 
-Experience uses the compact date layout in narrow touch viewports, including iPad Split View: expanded dates sit under their role titles and date toggles are at least 44 CSS pixels tall. Company date ranges stay right-aligned. Full-width iPad and desktop layouts are unchanged.
+Experience dates are stored and shown at month precision. Each engagement is its own entry, so separate consulting engagements for the same client are never merged and every duration appears once.
 
 ## Updating content
 
 | Location | Content |
 |----------|---------|
-| `src/data/profile.ts` | Name, summaries, roles, engineering principles, company details, email, and social links |
-| `src/data/Mallikarjun_Resume.pdf` | Original resume; the `/resume/` viewer and download use the same file |
-| `src/data/experience.ts` | Work experience and education entries |
-| `src/data/skills.ts` | Categorized skills and official documentation links |
-| `src/data/projects.ts`, `src/data/certification.ts` | Projects and certifications |
-| `src/data/sections.ts` | Section order and navigation labels |
+| `src/data/profile.ts` | Name, headline, hero summary, About paragraphs, engineering principles, supported organizations, company details, email, and social links |
+| `src/data/Mallikarjun_Resume.pdf`, `src/data/resume.ts` | Original resume and its download file name; the `/resume/` viewer, hero, and contact downloads use the same file |
+| `src/data/experience.ts` | One entry per engagement (title, employer, client, engagement type, month-precision dates, highlights) and education |
+| `src/data/skills.ts` | Core Expertise and Additional Technologies, each linked to official documentation |
+| `src/data/projects.ts` | Project case studies: provenance, summary, data flow, results, stack, and source link |
+| `src/data/certification.ts` | Featured and additional certifications, with expiry dates only where verified |
+| `src/data/sections.ts` | Section order, navigation labels, and legacy aliases |
+| `index.html`, `vite.config.ts` | Page title, description, Open Graph/X cards, Person JSON-LD, and the generated `/resume/` and `404.html` entries |
+| `public/sitemap.xml`, `public/robots.txt` | Sitemap for the home and resume URLs |
 | `src/data/projectDemo.ts` | Precomputed finance snapshots, tab timing, bill calculations, pie percentages, and synchronized rocket telemetry |
 | `src/data/pipeline.ts` | Pipeline definitions and examples |
 | `src/Pages/`, `src/Components/`, `src/styles/` | Section views, interactive previews, layouts, and styling |
@@ -105,9 +110,9 @@ Experience uses the compact date layout in narrow touch viewports, including iPa
 
 React components and tests use `.tsx`; data, helpers, hooks, and styles use `.ts`. `tsconfig.json` enables strict checking, and `src/types/portfolio.ts` holds shared content and theme types.
 
-To update the resume, compile your LaTeX source and replace `src/data/Mallikarjun_Resume.pdf`. Run `node scripts/generate-resume-preview.mjs` to refresh the first-page WebP used by the homepage hover preview. The full-page viewer and download still use the original PDF. The browser tests check the document’s page count, identifying text, and exact download bytes.
+To update the resume, replace `src/data/Mallikarjun_Resume.pdf` (its source document is not tracked here). Run `node scripts/generate-resume-preview.mjs` to refresh the first-page WebP used by the homepage hover preview. The full-page viewer and download still use the original PDF. The browser tests check the document’s page count, identifying text, and exact download bytes. When the resume changes, update the matching site copy in `src/data/profile.ts` and `src/data/experience.ts`, and the metadata in `index.html` and `vite.config.ts`.
 
-After updating the certificate artwork or SpaceX source images, run `node scripts/generate-image-previews.mjs` to refresh the smaller WebP previews. Certificate links still open the original PNGs.
+After updating the certificate artwork or the SpaceX sources in `assets-src/images/3d/`, run `node scripts/generate-image-previews.mjs` to refresh the smaller WebP previews in `public/`. Certificate links still open the original PNGs; `assets-src/` is not deployed.
 
 ### Interactive previews
 
@@ -132,7 +137,16 @@ npm run test:browser
 npm run audit
 ```
 
-Unit tests cover calculations and avoiding unnecessary finance renders. Playwright checks desktop and phone layouts, both themes, reduced-motion changes, profile links, modal scrolling, project tab totals and pie proportions, synchronized rocket motion, asset loading, and production CSP. Hover-only cases are skipped on touch devices. Browser checks use Chromium; they do not establish Safari or Firefox compatibility. There is no separate lint script; TypeScript checks unused declarations and parameters.
+Unit tests cover content rules (month-precision dates, one entry per engagement, explicit employer/client relationships, About word count, single rendering of stage text, certification order), calculations, routing, and drawer focus. Playwright checks desktop and phone layouts at 320–1920 px in both themes, reduced-motion changes, profile links, modal scrolling, project demos, résumé downloads, asset loading, production CSP, automated WCAG 2.2 AA rules (axe-core) in both themes, and the build artifact served with GitHub Pages semantics (real 404 statuses for legacy and unknown paths). Hover-only cases are skipped on touch devices.
+
+CI runs Chromium only. For a Firefox and WebKit pass, install the engines and opt in:
+
+```bash
+npx --no-install playwright install firefox webkit
+PLAYWRIGHT_ALL_BROWSERS=1 npm run test:browser -- --project=firefox --project=webkit
+```
+
+For lab performance numbers, start `npm run preview -- --base=/mallireddy09/ --port=4174` and run `node scripts/measure-performance.mjs` (median of three cold loads, mobile throttled and desktop). These are lab values, not field Core Web Vitals. There is no separate lint script; TypeScript checks unused declarations and parameters.
 
 ### Build and TypeScript configuration
 
@@ -146,17 +160,18 @@ The development and preview servers bind to loopback by default. Do not expose t
 
 - Use `src/helper/navigation.ts` for section scrolling; sidebar links, home buttons, and deep links share this implementation.
 - Use `ExternalLink` for links that open in a new tab and `ProfileLinkPreview` for hero social/resume previews.
-- Use `Title` for standard animated section headings. `OrganizationTimeline` renders Experience and Education, and `CertificationsSection` renders the certification cards.
+- Use `Title` for section headings (with an optional introduction). `Timeline` renders Experience and Education from `TimelineEntry` data, and `CertificationsSection` renders the certification cards.
+- Use `usePlaybackEligibility` to pause any continuous animation off screen, in hidden tabs, and under reduced motion.
 - Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout`, glass surfaces, and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
 - Reuse `PrimaryButton` for outline CTAs; its resume action opens the local `/resume/` page.
 - Use `publicAsset()` from `src/helper/publicAsset.ts` for public image URLs, including SVG images and CSS backgrounds, so they work under the deployment base path.
 - The 3D artwork in `public/images/3d/` uses compressed WebP/JPEG images and transparent PNG cutouts where needed. Keep small icons at roughly 2–3 times their CSS dimensions; reserve larger assets for project illustrations. Timeline company logos load lazily.
-- Scroll reveals respect reduced motion and reveal focused content immediately. Pipeline typing remains separate from these entrance effects.
-- Each skill appears once in `src/data/skills.ts`; AWS IAM and GCP IAM retain their distinct documentation links. Linux belongs in DevOps, transformation tools in orchestration, and monitoring tools in observability.
+- Scroll reveals respect reduced motion and reveal focused content immediately. Pipeline stage text uses a CSS wipe (`StageReveal`) and is rendered once, so copy, search, and screen readers see a single copy.
+- Each skill appears once across `coreExpertise` and `additionalTechnologies` in `src/data/skills.ts`, and only technologies backed by the published resume are listed. Keep project-management tools in Additional Technologies.
 
 ## Contact
 
-- Email: [mallireddy0912@gmail.com](mailto:mallireddy0912@gmail.com)
+- Email: [mallireddy0612@gmail.com](mailto:mallireddy0612@gmail.com)
 - LinkedIn: [mallireddy09](https://www.linkedin.com/in/mallireddy09/)
 - X: [@mallireddy09](https://x.com/mallireddy09)
 
@@ -170,13 +185,15 @@ In the `mallireddy09/mallireddy09` repository's **Settings → Pages**, select *
 
 The source repository's `PAGES_DEPLOY_KEY` Actions secret contains a deploy key with write access to the publishing repository. The workflow uses `peaceiris/actions-gh-pages`, pinned to its v4.1.0 commit, to publish across repositories. The code remains in `mallikarjun-website`; `mallireddy09` holds the published build so the site's URL keeps the requested path.
 
-`PUBLIC_URL` sets the asset paths and router basename. The workflow also creates `404.html` for older section URLs such as `/about`. Generated `build/` files are not committed to the source repository.
+`PUBLIC_URL` sets the asset paths and router basename. The build writes `404.html` (served by Pages for older section URLs such as `/about` and for unknown paths) and a `/resume/index.html` with its own title and canonical URL, so the browser tests exercise the same files that are published. Generated `build/` files are not committed to the source repository.
+
+Pages serves this project under `/mallireddy09/`, so `robots.txt` there is informational only; crawlers read robots files at the origin root. Submit `https://mallireddy09.github.io/mallireddy09/sitemap.xml` in Google Search Console instead.
 
 ## Security controls
 
 - `.npmrc` disables dependency lifecycle scripts. Keep this policy enabled for installs and CI; review any future exception before running it.
 - CI fails on any reported dependency vulnerability. Dependabot checks npm dependencies and pinned GitHub Actions weekly.
 - All workflow actions are pinned to commit SHAs. Checkout credentials are not persisted; the deployment key is available only in the separate publishing job, which runs no application or dependency scripts.
-- Production HTML includes a Content Security Policy: scripts are restricted to the site and the exact JSON-LD hash, objects and form posts are blocked, and external image/font origins are allowlisted. Inline styles remain allowed for MUI/styled-components. Development HTML omits this production policy for Vite's development runtime.
+- Production HTML includes a Content Security Policy: scripts are restricted to the site and the exact JSON-LD hash, objects and form posts are blocked, images are same-origin (plus `data:`), and only Google Fonts is allowlisted for styles and fonts. Inline styles remain allowed for MUI/styled-components. Development HTML omits this production policy for Vite's development runtime.
 - `.env*` and private-key files are ignored, except `.env.example`. Never put secrets into `VITE_*` variables: those are public client-side values.
 - GitHub Pages enforces HTTPS and supplies HSTS. It does not provide configurable HTTP response headers. CSP `frame-ancestors`, `X-Content-Type-Options`, and `Permissions-Policy` require a host or reverse proxy supporting custom response headers; putting them in a meta tag or a `_headers` file does not configure GitHub Pages.

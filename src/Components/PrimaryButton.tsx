@@ -17,8 +17,10 @@ function RoutedSectionLink({ href, onClick, ...props }: ComponentPropsWithRef<"a
   }} />;
 }
 
-export default function PrimaryButton({ title, href, showDownloadIcon = false, iconSrc, iconOnly = false, preview }: {
+export default function PrimaryButton({ title, href, showDownloadIcon = false, iconSrc, iconOnly = false, preview, download, solid = false }: {
   title: string; href?: string; showDownloadIcon?: boolean; iconSrc?: string; iconOnly?: boolean; preview?: HeroPreviewDetails;
+  /** File name for a same-origin download link. */
+  download?: string; solid?: boolean;
 }) {
   const inRouter = useInRouterContext();
   const destination = href || PROFILE.resume;
@@ -30,7 +32,7 @@ export default function PrimaryButton({ title, href, showDownloadIcon = false, i
     event.preventDefault();
     scrollToSection(destination.slice(1));
   };
-  const linkProps = { "aria-label": iconOnly ? title : undefined, title: iconOnly && !showPreview ? title : undefined };
+  const linkProps = { "aria-label": iconOnly ? title : undefined, title: iconOnly && !showPreview ? title : undefined, download };
   const content = <>
     {showDownloadIcon && (iconSrc ? <img src={iconSrc} alt="" width="44" height="44" /> : <FileDownloadOutlinedIcon />)}
     {!iconOnly && title}
@@ -39,7 +41,7 @@ export default function PrimaryButton({ title, href, showDownloadIcon = false, i
     ? <Link href={destination} onClick={isHash && !inRouter ? handleStandaloneHashClick : undefined} {...linkProps}>{content}</Link>
     : <RouterLink to={destination} {...linkProps}>{content}</RouterLink>;
   return (
-    <PrimaryButtonStyled className={iconOnly ? "icon-only" : undefined}>
+    <PrimaryButtonStyled className={[iconOnly && "icon-only", solid && "is-solid"].filter(Boolean).join(" ") || undefined}>
       {showPreview ? <ProfileLinkPreview label={title} href={destination} {...preview}>{link}</ProfileLinkPreview> : link}
     </PrimaryButtonStyled>
   );
@@ -60,5 +62,8 @@ const PrimaryButtonStyled = styled.div`
     transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; position: relative; z-index: 1;
     &:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(var(--primary-color-rgb), 0.3); border-color: var(--primary-color); background: var(--glass-bg); }
     @media screen and (max-width: 480px) { padding: 0.7rem 1.1rem; }
+    @media (prefers-reduced-motion: reduce) { transition: none; &:hover { transform: none; } }
   }
+  &.is-solid a { background: var(--cta-background); border-color: var(--cta-background); color: #fff; }
+  &.is-solid a:hover { background: var(--cta-background-hover); border-color: var(--cta-background-hover); }
 `;

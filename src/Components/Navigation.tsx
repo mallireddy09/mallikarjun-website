@@ -2,11 +2,12 @@ import type { SectionId } from "../data/sections";
 import React, { useState, useEffect, useRef, useId, type MouseEventHandler } from "react";
 import { useLocation } from "react-router-dom";
 import styled from "styled-components";
+import { PROFILE } from "../data/profile";
 import { SECTIONS } from "../data/sections";
 import { useSectionNavigation } from "../helper/navigation";
 import { publicAsset } from "../helper/publicAsset";
 
-const positions: Record<SectionId, [number, number]> = { home: [0, 0], about: [1, 0], experience: [2, 0], projects: [0, 1], skills: [1, 1], certifications: [2, 1], education: [0, 2], contact: [2, 2] };
+const positions: Record<SectionId, [number, number]> = { home: [0, 0], about: [1, 0], principles: [1, 2], experience: [2, 0], projects: [0, 1], skills: [1, 1], certifications: [2, 1], education: [0, 2], contact: [2, 2] };
 const panels: Partial<Record<SectionId, string>> = { home: "M58 67H75V97H58Z", experience: "M8 39H89V60L59 70H40L9 61Z", projects: "M38 19H72L84 33V85H38Z", certifications: "M55 47H92V98H55Z", education: "M50 15Q68 3 88 14L91 77Q69 72 50 91Z", contact: "M7 20H90L49 61Z" };
 
 function NavigationIcon({ id, reacting }: { id: SectionId; reacting: boolean }) {
@@ -33,17 +34,17 @@ function ProfilePortrait({ onClick, visible }: { onClick: MouseEventHandler<HTML
   const clipId = `portrait-window-${useId().replace(/:/g, "")}`, [reaction, setReaction] = useState({ count: 0, playing: false });
   useEffect(() => { if (!reaction.playing) return; const t = setTimeout(() => setReaction(c => ({ ...c, playing: false })), 850); return () => clearTimeout(t); }, [reaction]);
   const react = () => { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setReaction(c => ({ count: c.count + 1, playing: true })); };
-  return <PortraitStyled href="#home" aria-label="Mallikarjun Reddy home" $visible={visible} className={reaction.playing ? "portrait-link is-reacting" : "portrait-link"}
+  return <PortraitStyled href="#home" aria-label={`${PROFILE.name} home`} $visible={visible} className={reaction.playing ? "portrait-link is-reacting" : "portrait-link"}
     onPointerEnter={e => { if (e.pointerType === "mouse") react(); }} onClick={e => { react(); onClick(e); }}>
     <span className="portrait-frame" aria-hidden="true" />
     <svg className="portrait-clip" width="0" height="0" aria-hidden="true"><defs><clipPath id={clipId} clipPathUnits="objectBoundingBox"><path d="M0 0H1V.6153846A.5 .3846154 0 0 1 0 .6153846Z"/></clipPath></defs></svg>
     <span className="portrait-window" style={{ clipPath: reaction.playing ? `url(#${clipId})` : "circle(50% at 50% 50%)" }}><span className="portrait-tilt"><span className="portrait-motion" key={reaction.count} onAnimationEnd={e => { if (e.animationName === "portrait-emerge") setReaction(c => ({ ...c, playing: false })); }}>
-      <img src={publicAsset("/images/3d/profile-mallikarjun-3d.png")} alt="Mallikarjun Reddy — 3D portrait" width="130" height="130" />
+      <img src={publicAsset("/images/3d/profile-mallikarjun-3d.png")} alt={`${PROFILE.name}, 3D portrait`} width="130" height="130" />
     </span></span></span>
   </PortraitStyled>;
 }
 
-export default function Navigation({ onClose, isOpen = true }: { onClose?: () => void; isOpen?: boolean }) {
+export default function Navigation({ onClose, isOpen = true }: { onClose?: (destination: SectionId) => void; isOpen?: boolean }) {
   const navigateToSection = useSectionNavigation();
   const { hash } = useLocation();
   const [activeSection, setActiveSection] = useState<SectionId>("home");
@@ -89,7 +90,7 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
       setActiveSection(id);
     }
     clearTimeout(closeTimer.current);
-    if (onClose) { if (reducedMotion) onClose(); else closeTimer.current = setTimeout(onClose, 780); }
+    if (onClose) { if (reducedMotion) onClose(id); else closeTimer.current = setTimeout(() => onClose(id), 780); }
   };
 
   return <NavigationStyled>
@@ -103,7 +104,7 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
         </a>
       </li>)}
     </ul>
-    <footer className="footer"><p><b>&copy; {new Date().getFullYear()} Mallikarjun Reddy</b></p></footer>
+    <footer className="footer"><p><b>&copy; {new Date().getFullYear()} {PROFILE.name}</b></p></footer>
   </NavigationStyled>;
 }
 
@@ -118,6 +119,7 @@ const IconStyled = styled.svg`
   &[data-icon="certifications"] .moving-panel { transform-origin: 73px 68px; animation: award-pop .75s ease-in-out; }
   &[data-icon="about"].is-reacting .icon-body { transform-origin: 50px 50px; animation: info-spin .75s ease-in-out; }
   &[data-icon="skills"].is-reacting .icon-body { transform-origin: 50px 50px; animation: bulb-light .75s ease-in-out; }
+  &[data-icon="principles"].is-reacting .icon-body { transform-origin: 50px 80px; animation: bubble-pop .75s ease-in-out; }
   .letter { animation: letter-rise .75s ease-in-out; } .bulb-rays, .award-spark { animation: sparkle .75s ease-in-out; opacity: 0; }
   @keyframes door-open { 0%, 100% { transform: perspective(160px) rotateY(0); } 40%, 65% { transform: perspective(160px) rotateY(-78deg); } }
   @keyframes bag-open { 0%, 100% { transform: perspective(160px) rotateX(0); } 40%, 65% { transform: perspective(160px) rotateX(115deg); } }
@@ -128,6 +130,7 @@ const IconStyled = styled.svg`
   @keyframes award-pop { 0%, 100% { transform: scale(1); } 45% { transform: scale(1.2) rotate(-10deg); } 65% { transform: scale(1.1) rotate(6deg); } }
   @keyframes info-spin { 0%, 100% { transform: perspective(180px) rotateY(0); } 65% { transform: perspective(180px) rotateY(360deg); } }
   @keyframes bulb-light { 0%, 100% { filter: drop-shadow(0 0 0 #83d9ff00); } 45%, 65% { filter: drop-shadow(0 0 9px #83d9ff); } }
+  @keyframes bubble-pop { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.14) translateY(-4px); } 65% { transform: scale(.97); } }
   @keyframes sparkle { 0%, 100% { opacity: 0; } 35%, 65% { opacity: 1; } }
   @media (prefers-reduced-motion: reduce) { &, & * { animation: none !important; transition: none !important; } }
 `;

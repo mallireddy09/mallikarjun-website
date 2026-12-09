@@ -1,12 +1,18 @@
 import { expect, test } from "@playwright/test";
 
-const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "contact"];
+const sections = ["home", "about", "principles", "experience", "skills", "projects", "certifications", "education", "contact"];
+const REQUIRED_WIDTHS = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const layoutRuns = [
+  ...[320, 375, 390, 400, 401, 430, 480, 481, 650, 651, 768, 800, 801, 900, 1024, 1200, 1201, 1440, 1920].map(width => ({ width, theme: "dark" })),
+  ...REQUIRED_WIDTHS.map(width => ({ width, theme: "light" })),
+];
 
-for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900, 1024, 1200, 1201, 1440, 1920]) {
-  test(`section order and layout at ${width}px`, async ({ page }, testInfo) => {
+for (const { width, theme } of layoutRuns) {
+  test(`section order and layout at ${width}px in ${theme} mode`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./");
+    if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".portfolio-section")).toHaveCount(sections.length);
     expect(await page.locator(".portfolio-section").evaluateAll(nodes => nodes.map(node => node.id))).toEqual(sections);
@@ -45,7 +51,7 @@ for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900,
       return { sections, overflow, overlappingLabels, clippedDiagramLabels, documentWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth };
     });
     await testInfo.attach("layout-measurements", { body: JSON.stringify(geometry, null, 2), contentType: "application/json" });
-    await page.screenshot({ path: testInfo.outputPath(`layout-${width}.png`), fullPage: true, animations: "disabled", scale: "css" });
+    await page.screenshot({ path: testInfo.outputPath(`layout-${width}-${theme}.png`), fullPage: true, animations: "disabled", scale: "css" });
     expect.soft(geometry.documentWidth).toBeLessThanOrEqual(width);
     expect.soft(geometry.overflow).toEqual([]);
     expect.soft(geometry.overlappingLabels).toEqual([]);
@@ -67,10 +73,18 @@ test("all navigation links, drawer keyboard behavior, and theme switching", asyn
       await expect(page.locator(".ham-burger-menu")).toHaveCSS("opacity", "1");
     }
     const open = page.getByRole("button", { name: "Open menu", exact: true });
-    if (await open.isVisible()) await open.click();
+    const drawer = await open.isVisible();
+    if (drawer) {
+      await open.click();
+      await expect(page.locator("main")).toHaveAttribute("inert", "");
+    }
     await page.locator(`#site-sidebar .nav-items a[href="#${id}"]`).click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
+    if (drawer) {
+      await expect(page.locator(`#${id}`)).toBeFocused();
+      await expect(page.locator("main")).not.toHaveAttribute("inert");
+    }
   }
   await page.evaluate(() => window.scrollBy(0, -96));
   await expect(page.locator(".theme-toggle-btn")).toHaveCSS("opacity", "1");
@@ -124,8 +138,8 @@ test("short portrait and landscape screens keep lower menu links reachable", asy
   }
 });
 
-test("project filters, pipeline keyboard tabs, skill expansion, and copy email", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("project filters, pipeline keyboard tabs, skill expansion, and copy email", async ({ page, context, browserName }) => {
+  if (browserName === "chromium") await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const filters = page.locator("#projects button[aria-pressed]");
@@ -137,6 +151,13 @@ test("project filters, pipeline keyboard tabs, skill expansion, and copy email",
   }
   await page.getByRole("button", { name: "All", exact: true }).click();
   await expect(page.locator("#projects .grid-item")).toHaveCount(allCount);
+  await page.getByRole("button", { name: "All", exact: true }).focus();
+  await page.keyboard.press("Tab");
+  const focusedFilter = page.getByRole("button", { name: "Machine Learning", exact: true });
+  // WebKit only tabs to buttons when "Press Tab to highlight each item" is on, so focus directly after the key press.
+  if (browserName === "webkit") await focusedFilter.focus();
+  await expect(focusedFilter).toBeFocused();
+  await expect(focusedFilter).toHaveCSS("outline-style", "solid");
   const tabs = page.getByRole("tab");
   for (let index = 0; index < 4; index++) {
     await tabs.nth(index).click();
@@ -156,8 +177,8 @@ test("project filters, pipeline keyboard tabs, skill expansion, and copy email",
   }
   await page.getByRole("button", { name: "Copy email", exact: true }).click();
   await expect(page.getByRole("button", { name: "Email copied" })).toBeVisible();
-  const address = await page.locator('a[href^="mailto:"]').getAttribute("href");
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address?.slice(7));
+  const address = await page.getByRole("link", { name: "Say hello" }).getAttribute("href");
+  if (browserName === "chromium") expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address?.slice(7));
 });
 
 test("layout survives desktop-to-phone resize and back", async ({ page }, testInfo) => {

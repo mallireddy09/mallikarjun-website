@@ -32,10 +32,10 @@ test("the toolbar and viewer use the same PDF asset under a deployment base", ()
   const download = toolbar.getByRole("link", { name: "Download Resume" });
   expect(download).toHaveAttribute("href", screen.getByTestId("viewer").getAttribute("data-pdf"));
   expect(new URL(download.getAttribute("href")!, window.location.href).pathname).toMatch(/\.pdf$/);
-  expect(download).toHaveAttribute("download", "Mallikarjun_Resume_1.pdf");
+  expect(download).toHaveAttribute("download", "Mallikarjun_Reddy_Reddy_Resume.pdf");
   expect(toolbar.getByRole("link", { name: "Back to portfolio" })).toHaveAttribute("href", "/portfolio");
   expect(toolbar.getAllByRole("link")).toHaveLength(2);
-  expect(document.title).toBe("Resume | Mallikarjun Reddy");
+  expect(document.title).toBe("Resume | Mallikarjun Reddy Reddy");
   unmount();
   expect(document.title).toBe(originalTitle);
 });
@@ -45,22 +45,31 @@ test.each([
   ["/", "/resume/"],
   ["/", "/%72esume"],
   ["/mallireddy09", "/mallireddy09/res%75me/?source=preview#top"],
-])("App at base %s renders %s without portfolio controls", (basename, path) => {
+])("App at base %s renders %s without portfolio controls", async (basename, path) => {
   const { container } = render(
     <MemoryRouter basename={basename} initialEntries={[path]}><App /></MemoryRouter>
   );
+  expect(await within(screen.getByRole("main")).findByRole("heading", { name: "Resume" })).toBeInTheDocument();
   expect(container.querySelector("#site-sidebar")).toBeNull();
   expect(screen.queryByRole("button", { name: "Toggle theme" })).not.toBeInTheDocument();
   expect(screen.queryByTestId("particles")).not.toBeInTheDocument();
-  expect(within(screen.getByRole("main")).getByRole("heading", { name: "Resume" })).toBeInTheDocument();
   expect(screen.getByTestId("viewer")).toBeInTheDocument();
 });
 
-test.each(["/mallireddy09/", "/mallireddy09/resume/history"])("App retains the portfolio layout at %s", path => {
+test("App retains the portfolio layout at the deployment root", () => {
   const { container } = render(
-    <MemoryRouter basename="/mallireddy09" initialEntries={[path]}><App /></MemoryRouter>
+    <MemoryRouter basename="/mallireddy09" initialEntries={["/mallireddy09/"]}><App /></MemoryRouter>
   );
   expect(container.querySelector("#site-sidebar")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Portfolio" })).toBeInTheDocument();
+  expect(screen.queryByTestId("viewer")).not.toBeInTheDocument();
+});
+
+test("a path below the resume route is a miss rather than the resume or the portfolio", () => {
+  const { container } = render(
+    <MemoryRouter basename="/mallireddy09" initialEntries={["/mallireddy09/resume/history"]}><App /></MemoryRouter>
+  );
+  expect(screen.getByRole("heading", { name: "Page not found" })).toBeInTheDocument();
+  expect(container.querySelector("#site-sidebar")).toBeNull();
   expect(screen.queryByTestId("viewer")).not.toBeInTheDocument();
 });

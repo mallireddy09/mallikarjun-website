@@ -11,6 +11,14 @@ function alignSection(sectionId: SectionId, behavior: ScrollBehavior) {
   return true;
 }
 
+/** Moves keyboard and screen-reader focus to a section without scrolling it again. */
+export function focusSection(id: SectionId) {
+  const element = document.getElementById(id);
+  if (!element) return;
+  if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "-1");
+  element.focus({ preventScroll: true });
+}
+
 // Standalone callers may still update the fragment without a Router.
 export function scrollToSection(id: string, { updateHash = true, behavior = "smooth" }: { updateHash?: boolean; behavior?: ScrollBehavior } = {}) {
   const sectionId = resolveSectionId(id);

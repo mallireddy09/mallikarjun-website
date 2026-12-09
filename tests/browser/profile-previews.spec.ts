@@ -65,7 +65,7 @@ for (const theme of ["dark", "light"]) {
     }
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await page.locator(".social").getByRole("link", { name: "Resume", exact: true }).focus();
+    await page.locator(".social").getByRole("link", { name: "View résumé", exact: true }).focus();
     await page.keyboard.press("Tab");
     const github = page.locator(".social").getByRole("link", { name: "GitHub", exact: true });
     await expect(github).toBeFocused();

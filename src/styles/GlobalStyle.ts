@@ -2,6 +2,11 @@ import { createGlobalStyle } from "styled-components";
 import { DRAWER_MEDIA } from "./media";
 
 const GlobalStyle = createGlobalStyle`
+/* Metric-matched fallback so text does not reflow when the Nunito web font swaps in. */
+@font-face {
+  font-family: "Nunito Fallback"; src: local("Arial"), local("Helvetica");
+  size-adjust: 101.2%; ascent-override: 99.4%; descent-override: 34.7%; line-gap-override: 0%;
+}
 :root {
   --sidebar-width: 16.3rem;
   --safe-top: env(safe-area-inset-top, 0px);
@@ -18,6 +23,7 @@ const GlobalStyle = createGlobalStyle`
   --scrollbar-track-color: #e8ecf1; --underlay-text-color: #e3e5eb50;
   --gradient-primary: linear-gradient(135deg, #1559c9 0%, #0879db 48%, #1559c9 100%);
   --glass-bg: rgba(255, 255, 255, 0.7); --glass-border: rgba(255, 255, 255, 0.3);
+  --surface-color: #ffffff; --cta-background: #0869da; --cta-background-hover: #0757b8;
 }
 .dark-theme {
   --primary-color: #4b9cff; --primary-color-rgb: 75, 156, 255;
@@ -27,9 +33,10 @@ const GlobalStyle = createGlobalStyle`
   --scrollbar-track-color: #12121a; --underlay-text-color: #0e1018;
   --gradient-primary: linear-gradient(135deg, #2474ff 0%, #70c8ff 48%, #2975ef 100%);
   --glass-bg: rgba(10, 10, 15, 0.6); --glass-border: rgba(30, 34, 53, 0.5);
+  --surface-color: #11121a; --cta-background: #2563eb; --cta-background-hover: #1d4ed8;
 }
 html { scroll-behavior: auto; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-* { margin: 0; padding: 0; box-sizing: border-box; list-style: none; text-decoration: none; font-family: 'Nunito', sans-serif; }
+* { margin: 0; padding: 0; box-sizing: border-box; list-style: none; text-decoration: none; font-family: 'Nunito', 'Nunito Fallback', sans-serif; }
 html, body { max-width: 100%; }
 body {
   overflow-x: clip; background-color: var(--background-dark-color); color: var(--font-light-color);

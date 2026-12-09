@@ -7,11 +7,12 @@ import PipelineExample from "./PipelineExample";
 import PipelineArtwork, { type PipelineArtworkKind } from "./PipelineArtwork";
 import { HOVER_PREVIEW_QUERY } from "../styles/media";
 import useHeroPreviewRegion from "../hooks/useHeroPreviewRegion";
+import usePlaybackEligibility from "../hooks/usePlaybackEligibility";
 
 const CONNECTIONS = ["M100 88 C100 150 300 115 300 170", "M300 88 V170", "M500 88 C500 150 300 115 300 170", "M300 234 V292", "M300 360 V418", "M300 482 C300 530 160 490 160 548", "M300 482 C300 530 440 490 440 548"];
 const NODES: { id: PipelineStageId; x: number; y: number; width: number; label: string; icon: PipelineArtworkKind }[] = [
   { id: "events", x: 20, y: 24, width: 160, label: "EVENTS", icon: "events" }, { id: "api", x: 220, y: 24, width: 160, label: "APIs", icon: "api" },
-  { id: "databases", x: 410, y: 24, width: 180, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 170, width: 220, label: "INGESTION", icon: "ingest" },
+  { id: "databases", x: 405, y: 24, width: 190, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 170, width: 220, label: "INGESTION", icon: "ingest" },
   { id: "processing", x: 155, y: 292, width: 290, label: "STREAM + PROCESS", icon: "process" }, { id: "trusted", x: 180, y: 418, width: 240, label: "TRUSTED DATA", icon: "trusted" },
   { id: "analytics", x: 60, y: 548, width: 200, label: "ANALYTICS", icon: "observe" }, { id: "ai", x: 340, y: 548, width: 200, label: "AI / ML", icon: "ai" },
 ];
@@ -30,6 +31,12 @@ export default function LiveDataPipeline() {
   const [hovered, setHovered] = useState<{ id: PipelineStageId; element: SVGGElement } | null>(null);
   const previewRegion = useHeroPreviewRegion(hovered !== null, hovered?.element);
   const closeTimer = useRef<number | undefined>(undefined), hoverEnabled = useRef(true);
+  const diagram = useRef<HTMLDivElement>(null);
+  const { eligible: animating } = usePlaybackEligibility(diagram);
+  useEffect(() => {
+    const svg = diagram.current?.querySelector("svg");
+    if (animating) svg?.unpauseAnimations?.(); else svg?.pauseAnimations?.();
+  }, [animating]);
 
   useEffect(() => {
     const pointer = () => setKeyboardInput(false), keyboard = (e: KeyboardEvent) => { if (e.key === "Tab") setKeyboardInput(true); }, closeOnResize = () => { window.clearTimeout(closeTimer.current); setHovered(null); };
@@ -54,7 +61,7 @@ export default function LiveDataPipeline() {
   };
   const openExample = (id: PipelineStageId) => { cancelHoverClose(); hoverEnabled.current = false; setHovered(null); setSelectedId(id); };
 
-  return <><DiagramStyled className="hero-art" data-input={keyboardInput ? "keyboard" : "pointer"}>
+  return <><DiagramStyled ref={diagram} className="hero-art" data-input={keyboardInput ? "keyboard" : "pointer"} data-animating={animating}>
     <svg viewBox="0 0 600 630" role="group" aria-label="From raw events to reliable intelligence" aria-describedby="live-pipeline-description">
       <desc id="live-pipeline-description">Events, APIs, and databases flow into ingestion, stream and process, then trusted data, which powers analytics and AI and machine learning. Hover over a stage for a definition and example, or select it using touch or the keyboard.</desc>
       <defs>
@@ -130,6 +137,7 @@ const DiagramStyled = styled.div`
   .connection-depth { stroke: var(--diagram-rail-shadow); stroke-width: 5; transform: translateY(3px); }
   .connection { stroke: var(--diagram-rail); stroke-width: 2.5; }
   .connection-flow { stroke: var(--diagram-accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 22; animation: data-downstream 1.6s linear infinite; }
+  &[data-animating="false"] .connection-flow { animation-play-state: paused; }
   .data-pulse { fill: var(--diagram-accent); filter: drop-shadow(0 0 3px var(--diagram-accent)); }
   @keyframes data-downstream { to { stroke-dashoffset: -50; } }
   @media(prefers-reduced-motion: reduce) { .node-visual { transition: none; } .pipeline-node:hover .node-visual, &[data-input="keyboard"] .pipeline-node:focus .node-visual { transform: none; } .connection-flow { animation: none; } .data-pulse { display: none; } }

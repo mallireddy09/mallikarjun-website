@@ -1,50 +1,52 @@
-import { act, render } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { vi } from "vitest";
 import HomePage from "./HomePage";
-import { HERO_ROLES } from "../data/profile";
+import { HEADLINE, HERO_SUMMARY, ORGANIZATIONS_SUPPORTED, PROFILE } from "../data/profile";
+import { RESUME_FILE_NAME, resumePdf } from "../data/resume";
 
-let reduced = false;
-let preferenceChanged: () => void;
-const removeListener = vi.fn();
+vi.mock("../Components/LiveDataPipeline", () => ({ default: () => <div>Pipeline</div> }));
 
-beforeEach(() => {
-  reduced = false;
-  removeListener.mockClear();
-  vi.useFakeTimers();
-  vi.stubGlobal("matchMedia", (query: string) => ({
-    get matches() { return query.includes("prefers-reduced-motion") && reduced; },
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: (_event: string, listener: () => void) => { preferenceChanged = listener; },
-    removeEventListener: removeListener,
-  }));
-});
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
-
-test("reduced motion renders a complete role without a blinking cursor", () => {
-  reduced = true;
+test("the hero states the name, the exact headline, and the supporting description once", () => {
   const { container } = render(<HomePage />, { wrapper: MemoryRouter });
-  expect(container.querySelector(".typing")).toHaveTextContent(HERO_ROLES[0]);
-  expect(container.querySelector(".typed-cursor")).toBeNull();
-  act(() => { vi.advanceTimersByTime(10000); });
-  expect(container.querySelector(".typing")).toHaveTextContent(HERO_ROLES[0]);
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(PROFILE.name);
+  const headline = container.querySelector(".hero-headline")!;
+  expect(headline.textContent).toBe("Data Engineer | Distributed Systems | Cloud Data Platforms | Applied AI/ML");
+  expect(HEADLINE[0]).toBe("Data Engineer");
+  expect(container.textContent!.split(HERO_SUMMARY)).toHaveLength(2);
 });
 
-test("typing stops and restarts when the motion preference changes", () => {
-  const { container, unmount } = render(<HomePage />, { wrapper: MemoryRouter });
-  act(() => { vi.advanceTimersByTime(400); });
-  expect(container.querySelector(".typed-cursor")).not.toBeNull();
-  reduced = true;
-  act(() => preferenceChanged());
-  expect(container.querySelector(".typing")).toHaveTextContent(HERO_ROLES[0]);
-  expect(container.querySelector(".typed-cursor")).toBeNull();
-  act(() => { vi.advanceTimersByTime(10000); });
-  expect(container.querySelector(".typing")).toHaveTextContent(HERO_ROLES[0]);
-  reduced = false;
-  act(() => preferenceChanged());
-  act(() => { vi.advanceTimersByTime(400); });
-  expect(container.querySelector(".typed-cursor")).not.toBeNull();
+test("primary actions explore the work and download the original resume PDF", () => {
+  render(<HomePage />, { wrapper: MemoryRouter });
+  expect(screen.getByRole("link", { name: "Explore My Work" })).toHaveAttribute("href", "#experience");
+  const download = screen.getByRole("link", { name: "Download Résumé" });
+  expect(download).toHaveAttribute("href", resumePdf);
+  expect(download).toHaveAttribute("download", RESUME_FILE_NAME);
+  expect(download).not.toHaveAttribute("target");
+});
+
+test("contact links reach email, GitHub, LinkedIn, X, and the resume viewer", () => {
+  render(<HomePage />, { wrapper: MemoryRouter });
+  expect(screen.getByRole("link", { name: `Email ${PROFILE.email}` })).toHaveAttribute("href", `mailto:${PROFILE.email}`);
+  for (const [name, href] of [["GitHub", PROFILE.github], ["LinkedIn", PROFILE.linkedin], ["X (Twitter)", PROFILE.twitter]]) {
+    const link = screen.getByRole("link", { name });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+  }
+  expect(screen.getByRole("link", { name: "View résumé" })).toHaveAttribute("href", PROFILE.resume);
+});
+
+test("supported organizations are labeled as supported, not as employers", () => {
+  render(<HomePage />, { wrapper: MemoryRouter });
+  const list = screen.getByRole("list", { name: "Organizations and platforms supported" });
+  expect(within(list).getAllByRole("listitem")).toHaveLength(ORGANIZATIONS_SUPPORTED.length);
+  expect(screen.queryByText(/engineering impact at/i)).not.toBeInTheDocument();
+});
+
+test("the scroll listener is removed on unmount", () => {
+  const remove = vi.spyOn(window, "removeEventListener");
+  const { unmount } = render(<HomePage />, { wrapper: MemoryRouter });
   unmount();
-  expect(removeListener).toHaveBeenCalledWith("change", preferenceChanged);
+  expect(remove).toHaveBeenCalledWith("scroll", expect.any(Function));
+  remove.mockRestore();
 });

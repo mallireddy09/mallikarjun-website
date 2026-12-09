@@ -15,8 +15,8 @@ const images = [
   ...certificates.map(name => [
     `src/img/certification/${name}.png`, `src/img/certification/${name}-thumb.webp`, 384, 88,
   ]),
-  ["public/images/3d/spacex-pad-live.jpg", "public/images/3d/spacex-pad-live.webp", 1200, 82],
-  ["public/images/3d/spacex-rocket-live.png", "public/images/3d/spacex-rocket-live.webp", 384, 88],
+  ["assets-src/images/3d/spacex-pad-live.jpg", "public/images/3d/spacex-pad-live.webp", 1200, 82],
+  ["assets-src/images/3d/spacex-rocket-live.png", "public/images/3d/spacex-rocket-live.webp", 384, 88],
 ];
 
 for (const [sourcePath, outputPath, maxWidth, quality] of images) {

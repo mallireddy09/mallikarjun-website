@@ -2,15 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import styled from "styled-components";
 import Title from "./Title";
 import { initSkillSphere } from "../helper/sphere";
-import StageTypedText from "./StageTypedText";
+import usePlaybackEligibility from "../hooks/usePlaybackEligibility";
+import StageReveal from "./StageReveal";
 import PipelineArtwork from "./PipelineArtwork";
-import skillsSections from "../data/skills";
+import { additionalTechnologies, coreExpertise } from "../data/skills";
 import ExternalLink from "./ExternalLink";
 import { liquidGlassSurface, liquidGlassSelected } from "../styles/shared";
+import type { SkillSection } from "../types/portfolio";
 
-const STAGES = [
+export const STAGES = [
   { name: "Ingest", artwork: "ingest" as const, title: "Start with the right signal.", text: "Bring application events, database changes, and messages into a dependable ingestion layer.", tools: "Kafka · Pub/Sub · Python" },
-  { name: "Process", artwork: "process" as const, title: "Turn data into something useful.", text: "Transform raw events into trusted datasets with scalable processing and dependable orchestration.", tools: "Spark · Flink · Airflow · dbt" },
+  { name: "Process", artwork: "process" as const, title: "Turn data into something useful.", text: "Transform raw events into trusted datasets with scalable processing and dependable orchestration.", tools: "Spark · Dataflow · Airflow · dbt" },
   { name: "Store", artwork: "database" as const, title: "Give every dataset a home.", text: "Design warehouses, lakehouses, and search systems around how people need to use their data.", tools: "Snowflake · Databricks · OpenSearch" },
   { name: "Observe", artwork: "observe" as const, title: "Know how your platform performs.", text: "Make reliability visible with monitoring, data quality checks, and dashboards that help teams act.", tools: "Grafana · Kibana · Azure Monitor" },
 ];
@@ -71,41 +73,53 @@ export default function Skills() {
     setArrowTrigger(c => c.index === index ? c : { index, count: c.count + 1 });
   };
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const flow = useRef<HTMLDivElement>(null);
+  const { eligible: flowAnimating } = usePlaybackEligibility(flow);
   const stage = STAGES[active];
   return <SkillsStyled>
     <div className="skills-heading-row">
-      <Title title="Skills" span="skills" />
+      <Title title="Technical Expertise" intro="Technologies I have used in production and consulting work, grouped by where they fit in a data platform." />
       <div className="skills-ball" role="img" aria-label="Rotating sphere of technology logos"><SkillSphere /></div>
     </div>
+    <SkillCategories section={coreExpertise} />
     <div className="pipeline">
-      <p>Explore how I think about a data platform.</p>
+      <h3 className="pipeline-heading">How I think about a data platform</h3>
       <div className="stage-tabs" role="tablist" aria-label="Data platform stages">
         {STAGES.map((item, index) => <button key={item.name} className={glassTrigger.index === index ? "stage-clicked" : undefined} ref={el => { tabs.current[index] = el; }} role="tab" id={`stage-${index}`} aria-selected={active === index} aria-controls="stage-panel" tabIndex={active === index ? 0 : -1} onClick={() => selectStage(index)} onKeyDown={e => {
           const next = e.key === "ArrowRight" ? (index + 1) % 4 : e.key === "ArrowLeft" ? (index + 3) % 4 : e.key === "Home" ? 0 : e.key === "End" ? 3 : undefined;
           if (next !== undefined) { e.preventDefault(); selectStage(next); tabs.current[next]?.focus(); }
         }}><span key={glassTrigger.index === index ? glassTrigger.count : 0} className="stage-sheen" aria-hidden="true" /><svg className="stage-image" viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><PipelineArtwork kind={item.artwork} /></svg><span className="stage-name">{item.name}</span><span key={`${index}-${arrowTrigger.index === index ? arrowTrigger.count : 0}`} className={`stage-arrow${arrowTrigger.index === index ? " is-moving" : ""}`} aria-hidden="true">{index === 3 ? "↗" : "→"}</span></button>)}
       </div>
-      <div className="pipeline-flow" aria-hidden="true">
+      <div className="pipeline-flow" aria-hidden="true" ref={flow} data-animating={flowAnimating}>
         <div className="flow-track"><span className="flow-packet" /></div>
         {STAGES.map((item, index) => <span key={item.name} className={`flow-node${active === index ? " is-active" : ""}`} />)}
       </div>
       <div key={active} id="stage-panel" role="tabpanel" aria-labelledby={`stage-${active}`} className="stage-content" tabIndex={0}>
-        <h3><StageTypedText text={stage.title} animate={arrowTrigger.index !== -1} duration={650} /></h3>
+        <h4><StageReveal text={stage.title} animate={arrowTrigger.index !== -1} duration={650} /></h4>
         <div className="stage-description">
-          <p><StageTypedText text={stage.text} animate={arrowTrigger.index !== -1} /></p>
+          <p><StageReveal text={stage.text} animate={arrowTrigger.index !== -1} /></p>
           <ul className="stage-tools" aria-label={`${stage.name} technologies`}>
-            {stage.tools.split(" · ").map((tool, index) => <li key={tool}><StageTypedText text={tool} animate={arrowTrigger.index !== -1} duration={Math.max(260, tool.length * 40)} delay={index * 180 + 40} /></li>)}
+            {stage.tools.split(" · ").map((tool, index) => <li key={tool}><StageReveal text={tool} animate={arrowTrigger.index !== -1} duration={Math.max(260, tool.length * 40)} delay={index * 180 + 40} /></li>)}
           </ul>
         </div>
       </div>
     </div>
-    <div className="skill-groups">{skillsSections.map(section => <details key={section.heading}>
-      <summary>{section.heading}<span aria-hidden="true" className="expand">+</span></summary>
-      <div className="categories">{section.categories.map(category => <div className="skill-category" key={category.label}>
-        <h4>{category.label}</h4><div className="skill-links">{category.items.map(item => <ExternalLink key={item.label} href={item.url}>{item.label}</ExternalLink>)}</div>
-      </div>)}</div>
-    </details>)}</div>
+    <details className="skill-groups">
+      <summary>{additionalTechnologies.heading}<span aria-hidden="true" className="expand">+</span></summary>
+      <SkillCategories section={additionalTechnologies} compact />
+    </details>
   </SkillsStyled>;
+}
+
+function SkillCategories({ section, compact = false }: { section: SkillSection; compact?: boolean }) {
+  const headingId = `skills-${section.heading.toLowerCase().replace(/\s+/g, "-")}`;
+  return <section className={`categories${compact ? " is-compact" : ""}`} aria-labelledby={compact ? undefined : headingId} aria-label={compact ? section.heading : undefined}>
+    {!compact && <h3 id={headingId} className="categories-heading">{section.heading}</h3>}
+    {section.categories.map(category => <div className="skill-category" key={category.label}>
+      <h4>{category.label}</h4>
+      <ul className="skill-links" aria-label={category.label}>{category.items.map(item => <li key={item.label}><ExternalLink href={item.url}>{item.label}</ExternalLink></li>)}</ul>
+    </div>)}
+  </section>;
 }
 
 const SkillsStyled = styled.div`
@@ -115,8 +129,7 @@ const SkillsStyled = styled.div`
   .skills-ball #mainSphereContainer { width: 100%; }
   .skills-ball #myCanvas { width: 100%; height: auto; aspect-ratio: 1; }
   @media(max-width: 480px) { .skills-heading-row { gap: 16px; } .skills-ball { width: 110px; flex-basis: 110px; } }
-  .pipeline { margin-top: 2rem; padding: clamp(20px, 3vw, 40px); background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .07), transparent 60%), var(--background-dark-grey); border: 1px solid var(--glass-border); border-radius: 24px; }
-  .pipeline > p { color: var(--font-light-color); margin-bottom: 28px; }
+  .pipeline { margin-top: 32px; padding: clamp(20px, 3vw, 40px); background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .07), transparent 60%), var(--background-dark-grey); border: 1px solid var(--glass-border); border-radius: 24px; }
   .stage-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .stage-tabs button { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 8px; background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .14), rgba(var(--primary-color-rgb), .04)); color: var(--white-color); border: 1px solid rgba(var(--primary-color-rgb), .18); border-radius: 20px; padding: 20px; font: inherit; font-size: clamp(20px, 2.1vw, 29px); cursor: pointer; text-align: left; box-shadow: inset 0 1px 0 rgba(225, 244, 255, .12); backdrop-filter: blur(12px); transition: transform .25s, box-shadow .25s, border-color .25s; }
   .stage-tabs button[aria-selected="true"] { background: linear-gradient(135deg, rgba(155, 216, 255, .4), rgba(66, 143, 250, .3) 48%, rgba(30, 81, 157, .25)); color: #deefff; border-color: rgba(145, 210, 255, .7); box-shadow: inset 0 1px 0 rgba(235, 250, 255, .6), inset 0 -1px 0 rgba(121, 190, 255, .2), 0 8px 24px rgba(38, 125, 246, .23); transform: translateY(-2px); }
@@ -137,40 +150,39 @@ const SkillsStyled = styled.div`
   .pipeline-flow { position: relative; display: flex; align-items: center; justify-content: space-around; height: 28px; margin: 18px 0 0; }
   .flow-track { position: absolute; left: 12.5%; right: 12.5%; top: 12px; height: 4px; overflow: hidden; border-radius: 100px; background: var(--background-light-color-2); }
   .flow-packet { position: absolute; inset: 0 auto 0 0; width: 18%; border-radius: inherit; background: var(--gradient-primary); animation: pipeline-stream 3.6s linear infinite; }
+  .pipeline-flow[data-animating="false"] .flow-packet { animation-play-state: paused; }
   .flow-node { position: relative; z-index: 1; width: 10px; height: 10px; border-radius: 50%; background: var(--primary-color); }
   .flow-node.is-active { outline: 5px solid var(--background-light-color-2); }
   @keyframes pipeline-stream { from { transform: translateX(-110%); } to { transform: translateX(660%); } }
   @media(prefers-reduced-motion: reduce) { .flow-packet { animation: none; left: 40%; } .stage-tabs button { transition: none; } }
   .stage-content { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 32px; margin-top: 18px; padding: 28px; border-radius: 16px; border: 1px solid rgba(var(--primary-color-rgb), .16); border-left: 3px solid var(--primary-color); background: linear-gradient(135deg, rgba(var(--primary-color-rgb), .06), transparent 70%), var(--background-dark-color); min-height: 180px; }
   .stage-content::before { content: ""; position: absolute; z-index: -1; inset: -25%; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse at 20% 50%, rgba(var(--primary-color-rgb), .1), transparent 60%); }
-  .typed-text { display: block; position: relative; color: inherit; }
-  .type-accessible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .type-reserve { display: block; visibility: hidden; color: inherit; }
-  .type-visible { position: absolute; inset: 0; color: inherit; }
-  .typing-caret { display: inline-block; height: .9em; width: 2px; margin-left: 2px; vertical-align: -.08em; background: var(--primary-color); animation: typing-blink .6s steps(1) infinite; }
-  @keyframes typing-blink { 50% { opacity: 0; } }
-  @media(prefers-reduced-motion: reduce) { .typing-caret { animation: none; } }
-  .stage-content h3 { color: var(--white-color); font-size: clamp(24px, 2.5vw, 34px); letter-spacing: -.04em; line-height: 1.2; font-weight: 500; }
+  .stage-reveal { display: block; color: inherit; }
+  .stage-reveal[data-animate] { animation: stage-reveal var(--reveal-duration) steps(24, end) var(--reveal-delay) both; }
+  @keyframes stage-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  @media(prefers-reduced-motion: reduce) { .stage-reveal[data-animate] { animation: none; } }
+  .stage-content h4 { color: var(--white-color); font-size: clamp(24px, 2.5vw, 34px); letter-spacing: -.04em; line-height: 1.2; font-weight: 500; }
   .stage-description { min-width: 0; } .stage-content p { font-size: 16px; line-height: 1.7; max-width: 60ch; }
   .stage-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; padding: 0; list-style: none; }
   .stage-tools li { display: flex; align-items: center; justify-content: center; min-height: 44px; padding: 10px 16px; border: 1px solid rgba(var(--primary-color-rgb), .25); border-radius: 10px; background: var(--background-light-color-2); color: var(--white-color); font-size: 15px; font-weight: 600; line-height: 1.4; }
-  .skill-groups { display: grid; grid-template-columns: 1fr 1fr; align-items: start; gap: 16px 28px; margin-top: 40px; }
-  details { border-radius: 20px; }
-  details > summary { ${liquidGlassSurface} border-radius: 20px; transition: border-color .25s, box-shadow .25s; }
-  details > summary:hover, details > summary:focus-visible, details[open] > summary { ${liquidGlassSelected} }
-  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 24px; cursor: pointer; color: var(--white-color); font-size: 19px; list-style: none; }
+  .pipeline-heading { color: var(--white-color); font-size: 1.15rem; font-weight: 700; margin-bottom: 20px; }
+  .skill-groups { margin-top: 32px; border-radius: 16px; }
+  .skill-groups > summary { ${liquidGlassSurface} border-radius: 16px; transition: border-color .25s, box-shadow .25s; }
+  .skill-groups > summary:hover, .skill-groups > summary:focus-visible, .skill-groups[open] > summary { ${liquidGlassSelected} }
+  summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 44px; padding: 20px 24px; cursor: pointer; color: var(--white-color); font-size: 18px; font-weight: 700; list-style: none; }
   summary::-webkit-details-marker { display: none; }
-  .expand { color: inherit; font-size: 26px; } details[open] .expand { transform: rotate(45deg); }
-  details[open] { grid-column: 1 / -1; background: transparent; }
-  details[open] > summary { position: relative; padding: 24px; margin-bottom: 20px; font-weight: 700; }
-  .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-bottom: 20px; }
-  .skill-category { ${liquidGlassSurface} min-width: 0; padding: 26px; border-radius: 16px; }
-  .categories h4 { display: flex; align-items: center; gap: 10px; color: var(--primary-color); margin-bottom: 18px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
-  .categories h4::before { content: ""; flex: 0 0 3px; height: 16px; border-radius: 3px; background: var(--gradient-primary); }
-  .skill-links { display: flex; flex-wrap: wrap; gap: 10px; }
-  .skill-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 100px; color: var(--font-light-color); font-size: 16px; transition: color .2s, border-color .2s, background-color .2s; }
+  .expand { color: inherit; font-size: 26px; } .skill-groups[open] .expand { transform: rotate(45deg); }
+  .skill-groups[open] > summary { margin-bottom: 16px; }
+  .categories { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-top: 28px; }
+  .categories.is-compact { margin-top: 0; }
+  .categories-heading { grid-column: 1 / -1; color: var(--white-color); font-size: 1.15rem; font-weight: 700; }
+  .skill-category { min-width: 0; padding: 20px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--surface-color); }
+  .categories h4 { color: var(--primary-color); margin-bottom: 12px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .skill-links { display: flex; flex-wrap: wrap; gap: 8px; }
+  .skill-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px; border: 1px solid var(--border-color); border-radius: 100px; color: var(--white-color); font-size: 15px; transition: color .2s, border-color .2s, background-color .2s; }
+  .is-compact .skill-links a { color: var(--font-light-color); font-size: 14px; }
   .skill-links a:hover, .skill-links a:focus-visible { color: var(--primary-color); border-color: var(--primary-color); background: var(--background-light-color-2); }
-  @media(prefers-reduced-motion: reduce) { details > summary { transition: none; } }
+  @media(prefers-reduced-motion: reduce) { .skill-groups > summary { transition: none; } }
   @media(max-width: 800px) { .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media(max-width: 650px) {
     .stage-tabs { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -178,8 +190,8 @@ const SkillsStyled = styled.div`
     .stage-image { width: 52px; height: 52px; } .stage-arrow { font-size: 22px; }
     .stage-content { grid-template-columns: 1fr; gap: 18px; min-height: 0; padding: 22px 18px; }
     .stage-tools { gap: 8px; margin-top: 18px; } .stage-tools li { padding: 10px 14px; }
-    .skill-groups { grid-template-columns: 1fr; gap: 12px; margin-top: 24px; }
-    summary { padding: 22px 20px; font-size: 17px; } .categories { grid-template-columns: 1fr; gap: 14px; } .skill-category { padding: 22px 20px; }
+    .skill-groups { margin-top: 24px; }
+    summary { padding: 18px 20px; font-size: 17px; } .categories { gap: 12px; } .skill-category { padding: 18px; }
   }
   @media(max-width: 400px) {
     .stage-tabs button { grid-template-columns: minmax(0, 1fr); }

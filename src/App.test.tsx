@@ -88,7 +88,34 @@ test.each([0, 1, 400, 779])("a drawer reopened after %d ms ignores its old dismi
   expect(document.body).toHaveClass("nav-open");
 });
 
-test("overlay and section links close the sidebar and restore menu focus", async () => {
+test.each(["/no-such-page", "/blogs/old-post"])("unknown path %s shows a standalone not-found page with a way home", path => {
+  const { container } = render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+  expect(screen.getByRole("heading", { level: 1, name: "Page not found" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Back to the portfolio" })).toHaveAttribute("href", "/");
+  expect(container.querySelector("#site-sidebar")).toBeNull();
+  expect(document.title).toBe("Page not found | Mallikarjun Reddy Reddy");
+});
+
+test.each(["/", "/about", "/certification/", "/expertise"])("portfolio path %s keeps the portfolio shell", path => {
+  const { container } = render(<MemoryRouter initialEntries={[path]}><App /></MemoryRouter>);
+  expect(screen.queryByRole("heading", { name: "Page not found" })).not.toBeInTheDocument();
+  expect(container.querySelector("#site-sidebar")).not.toBeNull();
+});
+
+test("an open drawer makes the page and theme control inert until it closes", () => {
+  const { container } = render(<MemoryRouter><App /></MemoryRouter>);
+  const main = container.querySelector("main")!;
+  const theme = screen.getByRole("button", { name: "Toggle theme" });
+  expect(main).not.toHaveAttribute("inert");
+  fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+  expect(main).toHaveAttribute("inert");
+  expect(theme).toHaveAttribute("inert");
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(main).not.toHaveAttribute("inert");
+  expect(theme).not.toHaveAttribute("inert");
+});
+
+test("overlay dismissal restores menu focus and section links move focus to the destination", async () => {
   function CurrentLocation() {
     return <output aria-label="Router location">{createPath(useLocation())}</output>;
   }
@@ -113,7 +140,8 @@ test("overlay and section links close the sidebar and restore menu focus", async
   expect(container.querySelector('#site-sidebar a[href="#about"]')!).toHaveAttribute("aria-current", "location");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await waitFor(() => expect(menuButton).toHaveAttribute("aria-expanded", "false"));
-  expect(menuButton).toHaveFocus();
+  expect(target).toHaveFocus();
+  expect(target).toHaveAttribute("tabindex", "-1");
 });
 
 test("desktop sidebar starts open without blocking content and stays open after navigation", () => {
@@ -145,7 +173,7 @@ test("desktop sidebar starts open without blocking content and stays open after 
   expect(document.body).not.toHaveClass("nav-open");
 });
 
-test.each([true, false])("returning from Resume preserves desktop sidebar open=%s", open => {
+test.each([true, false])("returning from Resume preserves desktop sidebar open=%s", async open => {
   media.matches = true;
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const { container } = render(
@@ -158,7 +186,7 @@ test.each([true, false])("returning from Resume preserves desktop sidebar open=%
   fireEvent.click(screen.getByRole("link", { name: "Open Resume" }));
   expect(container.querySelector("#site-sidebar")).toBeNull();
 
-  fireEvent.click(screen.getByRole("link", { name: "Back to portfolio" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Back to portfolio" }));
   expect(container.querySelector("#site-sidebar")).toHaveAttribute("aria-hidden", String(!open));
   expect(screen.getByRole("button", { name: open ? "Close menu" : "Open menu" }))
     .toHaveAttribute("aria-expanded", String(open));
