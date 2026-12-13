@@ -10,15 +10,20 @@ test("contact provides a direct email link without an expandable form", () => {
   expect(screen.getByRole("link", { name: "Say hello" })).toHaveAttribute("href", `mailto:${PROFILE.email}`);
   expect(container.querySelector("details")).toBeNull();
   expect(container.querySelector("form")).toBeNull();
+  expect(screen.getByRole("status")).toBeEmptyDOMElement();
+  expect(screen.getByRole("status")).toHaveClass("visually-hidden");
 });
 
 test("copy email reports success", async () => {
   const writeText = vi.fn().mockResolvedValue(undefined);
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
   render(<ContactPage />);
-  fireEvent.click(screen.getByRole("button", { name: "Copy email" }));
+  const copyButton = screen.getByRole("button", { name: "Copy email" });
+  expect(copyButton).toHaveAttribute("title", "Copy email");
+  fireEvent.click(copyButton);
   expect(writeText).toHaveBeenCalledWith(PROFILE.email);
-  expect(await screen.findByRole("button", { name: "Email copied" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "Email copied" })).toHaveAttribute("title", "Email copied");
+  expect(screen.getByRole("status")).toHaveTextContent("Email address copied to clipboard.");
 });
 
 test("clipboard failure shows a usable email address", async () => {
@@ -26,6 +31,8 @@ test("clipboard failure shows a usable email address", async () => {
   render(<ContactPage />);
   fireEvent.click(screen.getByRole("button", { name: "Copy email" }));
   expect(await screen.findByText(`You can email me at ${PROFILE.email}`)).toBeInTheDocument();
+  expect(screen.getByRole("status")).not.toHaveClass("visually-hidden");
+  expect(screen.getByRole("button", { name: "Copy email" })).toHaveAttribute("title", "Copy email");
 });
 
 test("copy confirmation resets after ten seconds", async () => {

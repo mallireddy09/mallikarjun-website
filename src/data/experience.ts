@@ -1,4 +1,4 @@
-import { formatExactEmploymentPeriod, summarizeEmploymentPeriods, type EmploymentPeriod } from "../helper/employmentDates";
+import { formatEmploymentPeriod, summarizeEmploymentPeriods, type EmploymentPeriod } from "../helper/employmentDates";
 import type { Company, TimelineDetail, TimelineGroup } from "../types/portfolio";
 import { companies } from "./profile";
 
@@ -6,9 +6,18 @@ const { nvidia, homeDepot, microsoft, buffalo, nineleaps, uber, gitam } = compan
 
 interface EmploymentRole extends EmploymentPeriod { title: string; text?: string; }
 
-const employment: readonly { organization: Company; roles: readonly [EmploymentRole, ...EmploymentRole[]]; hideBreakNote?: boolean }[] = [
+interface EmploymentGroup {
+  organization: Company;
+  roles: readonly [EmploymentRole, ...EmploymentRole[]];
+  schedule?: string;
+  sharedRoleType?: string;
+  hideBreakNote?: boolean;
+}
+
+const employment: readonly EmploymentGroup[] = [
   {
     organization: nvidia,
+    schedule: "Full-time",
     roles: [{ start: "2026-06-08", end: null, title: "Data Engineer" }],
   },
   {
@@ -26,6 +35,7 @@ const employment: readonly { organization: Company; roles: readonly [EmploymentR
   },
   {
     organization: buffalo,
+    sharedRoleType: "student assistant",
     roles: [
       { start: "2024-08-26", end: "2025-01-15", title: "Data Engineer", text: "Student Assistant State Employee" },
       { start: "2023-10-07", end: "2024-02-23", title: "Data Engineer", text: "Student Assistant (Campus Dining & Shops)" },
@@ -42,19 +52,29 @@ const employment: readonly { organization: Company; roles: readonly [EmploymentR
 ];
 
 function toTimelineDetail(role: EmploymentRole): TimelineDetail {
-  return { title: role.title, text: role.text, period: formatExactEmploymentPeriod(role) };
+  return { title: role.title, text: role.text, period: formatEmploymentPeriod(role) };
 }
 
-const experience = employment.map<TimelineGroup>(({ organization, roles, hideBreakNote }) => {
-  const { period, gaps, current } = summarizeEmploymentPeriods(roles);
+export function toTimelineGroup({ organization, roles, schedule, sharedRoleType, hideBreakNote }: EmploymentGroup): TimelineGroup {
+  const { period, gapsBefore, current } = summarizeEmploymentPeriods(roles);
   const [first, ...rest] = roles;
+  const details: [TimelineDetail, ...TimelineDetail[]] = [toTimelineDetail(first), ...rest.map(toTimelineDetail)];
+  if (!hideBreakNote && gapsBefore.size) {
+    // Newest first: show the break once, below the last role with that start date.
+    rest.forEach((older, index) => {
+      const { start } = roles[index];
+      if (start !== older.start) details[index].breakAfter = gapsBefore.get(start);
+    });
+  }
   return {
     organization,
     period,
-    employment: { breakNotes: hideBreakNote ? [] : gaps, current },
-    details: [toTimelineDetail(first), ...rest.map(toTimelineDetail)],
+    employment: { current, schedule, sharedRoleType },
+    details,
   };
-});
+}
+
+const experience = employment.map(toTimelineGroup);
 
 export const education: readonly TimelineGroup[] = [
   {

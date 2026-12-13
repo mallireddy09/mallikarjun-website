@@ -32,8 +32,8 @@ for (const theme of ["dark", "light"]) {
     }
   });
 
-  test(`profile icons show their account previews in ${theme} mode`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop");
+  test(`profile icons show their account previews in ${theme} mode`, async ({ page, isMobile, browserName }) => {
+    test.skip(isMobile);
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./");
     if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
@@ -66,7 +66,7 @@ for (const theme of ["dark", "light"]) {
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
     await page.locator(".social").getByRole("link", { name: "Resume", exact: true }).focus();
-    await page.keyboard.press("Tab");
+    await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
     const github = page.locator(".social").getByRole("link", { name: "GitHub", exact: true });
     await expect(github).toBeFocused();
     const preview = page.getByRole("tooltip").filter({ hasText: "github.com/mallireddy09" });
@@ -77,6 +77,39 @@ for (const theme of ["dark", "light"]) {
     await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
   });
 }
+
+test("a preview dismissed while its trigger is offscreen stays closed on return", async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.goto("./");
+  const link = page.locator(".social").getByRole("link", { name: "GitHub", exact: true });
+  await page.keyboard.press("Tab");
+  await link.focus();
+  await expect(page.getByRole("tooltip")).toBeVisible();
+  await page.locator("#projects").scrollIntoViewIfNeeded();
+  await expect(page.getByRole("tooltip")).toBeHidden();
+  await link.blur();
+  // Wait beyond the pointer grace period before the trigger returns to view.
+  await page.waitForTimeout(250);
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeInViewport();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
+test("hover previews stay readable under the pointer and dismiss with Escape", async ({ page, isMobile }) => {
+  test.skip(isMobile);
+  await page.goto("./");
+  for (const name of ["GitHub", "Resume"]) {
+    const link = page.locator(".social").getByRole("link", { name, exact: true });
+    await expect(link).not.toHaveAttribute("aria-haspopup", "dialog");
+    await link.hover();
+    const tooltip = page.getByRole("tooltip");
+    await tooltip.hover();
+    await expect(tooltip).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(tooltip).toBeHidden();
+  }
+});
 
 test("profile icons open their configured pages in a new tab", async ({ page, context, isMobile }) => {
   await context.route(url => profiles.some(profile => url.href === profile.href), route => route.fulfill({ contentType: "text/html", body: "<title>Profile destination</title>" }));
@@ -93,6 +126,7 @@ test("profile icons open their configured pages in a new tab", async ({ page, co
       await expect(page.getByRole("tooltip").filter({ hasText: profile.destination })).toBeVisible();
     }
     if (isMobile) {
+      await expect(link).toHaveAttribute("aria-haspopup", "dialog");
       await link.tap();
       await expect(page.getByRole("dialog", { name: `${profile.label} preview` })).toBeVisible();
       expect(context.pages()).toHaveLength(1);

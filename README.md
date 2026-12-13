@@ -11,6 +11,7 @@ Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The
 - One continuous portfolio page with instant sidebar navigation and content that smoothly reveals on scroll
 - Sidebar open by default beside desktop content, with a three-dot toggle; phones/tablets start closed with a hamburger toggle
 - Light and dark themes, particle effects, and animated role text
+- Skip-to-content link, keyboard-accessible drawer and dialogs, and a **Reduce motion** control in the sidebar when the device has not already requested reduced motion
 - The skills sphere pauses off-screen and in hidden tabs, with a static view for reduced motion
 - A split hero with a live top-to-bottom data pipeline, 3D icons, matching circular Resume/social buttons, and an engineering impact bar
 - Three-paragraph About narrative with a liquid-glass engineering principles card
@@ -26,10 +27,10 @@ Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The
 - React 19.3.1 + TypeScript 7.0.2/TSX + Vite 8.3.5
 - React Router 7
 - styled-components 6.6 + MUI 9.5
-- @tsparticles/react + @tsparticles/slim 4.4, react-typed
+- @tsparticles/react + basic, links, repulsion, interactivity and quadratic easing plugins 4.4, react-typed
 - Vitest 5.0.5 + Playwright 1.64.1
 
-Direct dependencies are pinned to stable releases checked on October 25, 2026. Node.js uses the latest 24.x LTS patch, with `@types/node` kept on the matching 24.x release line. The workflow uses Ubuntu 24.04 LTS and SHA-pinned Actions with Node 24 runtimes. Dependency versions and their complete resolved tree are recorded in `package.json` and `package-lock.json`.
+Direct dependencies are pinned in `package.json`, with the resolved tree in `package-lock.json`. The workflow uses Ubuntu 24.04 LTS and SHA-pinned Actions with Node 24 runtimes.
 
 ## Getting started
 
@@ -85,7 +86,13 @@ The menu and page use the same typed section registry, so their order stays alig
 
 Old `/certification` and `#certification` links resolve to `#certifications`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
 
-Experience uses the compact date layout in narrow touch viewports, including iPad Split View: expanded dates sit under their role titles and date toggles are at least 44 CSS pixels tall. Company date ranges stay right-aligned. Full-width iPad and desktop layouts are unchanged.
+Experience uses month/year dates. On narrow screens, expanded dates sit under role titles and date toggles are at least 44 CSS pixels tall. Company dates stay on the right when they fit and wrap below the name when text is enlarged.
+
+### Search and sharing
+
+`index.html` provides the title, description, canonical URL, social cards, Person JSON-LD and a no-JavaScript introduction. Keep them aligned with `src/data/profile.ts` and `src/data/experience.ts`. The shared MR² preview is a 1200 × 630 PNG. `src/seo.test.ts` checks the source metadata and image dimensions; `tests/browser/production.spec.ts` checks the built document with and without JavaScript.
+
+The canonical page is [the portfolio root](https://mallireddy09.github.io/mallireddy09/). `public/sitemap.xml` lists it once. Section fragments, the fallback and the résumé viewer are not separate sitemap entries. After publication, submit [the sitemap](https://mallireddy09.github.io/mallireddy09/sitemap.xml) directly in Search Console. Crawlers look for `/robots.txt` at the domain root; this project can publish only `/mallireddy09/robots.txt`.
 
 ## Updating content
 
@@ -107,7 +114,9 @@ React components and tests use `.tsx`; data, helpers, hooks, and styles use `.ts
 
 To update the resume, compile your LaTeX source and replace `src/data/Mallikarjun_Resume.pdf`. Run `node scripts/generate-resume-preview.mjs` to refresh the first-page WebP used by the homepage hover preview. The full-page viewer and download still use the original PDF. The browser tests check the document’s page count, identifying text, and exact download bytes.
 
-After updating the certificate artwork or SpaceX source images, run `node scripts/generate-image-previews.mjs` to refresh the smaller WebP previews. Certificate links still open the original PNGs.
+After changing the portrait, finance avatar, GITAM logo, certificate artwork or SpaceX images, run `node scripts/generate-image-previews.mjs`. It regenerates the WebP variants; existing public artwork URLs and full certificate links remain available.
+
+`public/fonts/` contains the Latin regular WOFF2 subsets from `@fontsource/nunito` 5.3.1 and `@fontsource/source-code-pro` 5.3.2 with their SIL OFL notices. Keep the licenses with the fonts. Only Nunito is preloaded. Source Code Pro loads when a code example needs it.
 
 ### Interactive previews
 
@@ -132,13 +141,22 @@ npm run test:browser
 npm run audit
 ```
 
-Unit tests cover calculations and avoiding unnecessary finance renders. Playwright checks desktop and phone layouts, both themes, reduced-motion changes, profile links, modal scrolling, project tab totals and pie proportions, synchronized rocket motion, asset loading, and production CSP. Hover-only cases are skipped on touch devices. Browser checks use Chromium; they do not establish Safari or Firefox compatibility. There is no separate lint script; TypeScript checks unused declarations and parameters.
+The default browser suite uses desktop Chromium and Pixel 7 emulation. To include Firefox and WebKit locally after the production build:
+
+```bash
+npx --no-install playwright install firefox webkit
+CROSS_BROWSER=1 npm run test:browser -- --workers=3
+```
+
+Playwright checks all eight sections at 320, 375, 390, 430, 768, 1024, 1440 and 1920 CSS pixels in both themes, plus breakpoint and enlarged-text cases. Tests also cover keyboard focus, motion, hover/touch previews, modal scrolling, résumé downloads, project animations and production asset paths. Device-specific cases run only on applicable profiles. Chromium uses browser clipboard permissions; the Firefox and WebKit tests use an in-page clipboard fixture. WebKit is not a physical Safari test. Check real devices and screen readers separately.
+
+There is no separate lint or formatting script. TypeScript checks unused declarations and parameters. For a local production preview use `npm run preview -- --base=/mallireddy09/` and open `http://127.0.0.1:4173/mallireddy09/`.
 
 ### Build and TypeScript configuration
 
 Vite builds from the root `index.html` into `build/`. TypeScript uses `moduleResolution: "bundler"`; Vitest runs the existing component and helper tests with jsdom. `PUBLIC_URL=/mallireddy09` sets Vite's base path and React Router's basename together.
 
-The development and preview servers bind to loopback by default. Do not expose them as production servers. Only the contents of `build/` belong on the public host.
+The React/router chunk can stay cached across content edits. The optional background loads separately, with its particle plugins grouped to avoid chained requests on navigation. PDF.js and its worker load only in the résumé viewer. The development and preview servers bind to loopback by default. Do not expose them as production servers. Only the contents of `build/` belong on the public host.
 
 `npm run typecheck` also checks for unused local declarations and parameters. Before deleting assets, check application imports, CSS, HTML metadata, and manifest references: the MR² share image and app icons are used outside React components.
 
@@ -170,7 +188,7 @@ In the `mallireddy09/mallireddy09` repository's **Settings → Pages**, select *
 
 The source repository's `PAGES_DEPLOY_KEY` Actions secret contains a deploy key with write access to the publishing repository. The workflow uses `peaceiris/actions-gh-pages`, pinned to its v4.1.0 commit, to publish across repositories. The code remains in `mallikarjun-website`; `mallireddy09` holds the published build so the site's URL keeps the requested path.
 
-`PUBLIC_URL` sets the asset paths and router basename. The workflow also creates `404.html` for older section URLs such as `/about`. Generated `build/` files are not committed to the source repository.
+`PUBLIC_URL` sets the asset paths and router basename. The build creates `build/resume/index.html`. After testing, the workflow copies the homepage to `404.html` for older section URLs. Those links can receive HTTP 404 before the app normalizes the path. Share canonical hash URLs such as [About](https://mallireddy09.github.io/mallireddy09/#about). Do not commit generated `build/` files.
 
 ## Security controls
 

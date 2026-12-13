@@ -11,7 +11,7 @@ import useHeroPreviewRegion from "../hooks/useHeroPreviewRegion";
 const CONNECTIONS = ["M100 88 C100 150 300 115 300 170", "M300 88 V170", "M500 88 C500 150 300 115 300 170", "M300 234 V292", "M300 360 V418", "M300 482 C300 530 160 490 160 548", "M300 482 C300 530 440 490 440 548"];
 const NODES: { id: PipelineStageId; x: number; y: number; width: number; label: string; icon: PipelineArtworkKind }[] = [
   { id: "events", x: 20, y: 24, width: 160, label: "EVENTS", icon: "events" }, { id: "api", x: 220, y: 24, width: 160, label: "APIs", icon: "api" },
-  { id: "databases", x: 410, y: 24, width: 180, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 170, width: 220, label: "INGESTION", icon: "ingest" },
+  { id: "databases", x: 404, y: 24, width: 192, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 170, width: 220, label: "INGESTION", icon: "ingest" },
   { id: "processing", x: 155, y: 292, width: 290, label: "STREAM + PROCESS", icon: "process" }, { id: "trusted", x: 180, y: 418, width: 240, label: "TRUSTED DATA", icon: "trusted" },
   { id: "analytics", x: 60, y: 548, width: 200, label: "ANALYTICS", icon: "observe" }, { id: "ai", x: 340, y: 548, width: 200, label: "AI / ML", icon: "ai" },
 ];
@@ -20,7 +20,11 @@ function ExampleContent({ id, prefix, onClose, autoFocus = false }: { id: Pipeli
   const example = PIPELINE_EXAMPLES[id];
   return <>
     <DialogTitle id={`${prefix}-heading`} className="example-title"><span id={`${prefix}-title`}>{example.title}</span><IconButton onClick={onClose} aria-label="Close example" autoFocus={autoFocus}><CloseRoundedIcon /></IconButton></DialogTitle>
-    <DialogContent><p id={`${prefix}-definition`} className="example-definition">{example.definition}</p><h3 className="example-format">Example <span>{example.format}</span></h3><PipelineExample example={example.example} /></DialogContent>
+    <DialogContent role="region" aria-label={`${example.title} example details`} tabIndex={autoFocus ? 0 : undefined}>
+      <p id={`${prefix}-definition`} className="example-definition">{example.definition}</p>
+      <h3 className="example-format">Example <span>{example.format}</span></h3>
+      <PipelineExample example={example.example} />
+    </DialogContent>
   </>;
 }
 
@@ -94,14 +98,14 @@ export default function LiveDataPipeline() {
 }
 
 const exampleStyles = css`
-  .example-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; span, button { color: inherit; } }
+  .example-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; span, button { color: inherit; } button { min-width: 44px; min-height: 44px; } }
   .example-definition { color: var(--font-light-color); line-height: 1.7; margin-bottom: 24px; }
   .example-format { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; font-size: 16px; margin-bottom: 12px; span { font-size: 13px; font-weight: 500; color: var(--primary-color); } }
   pre { max-width: 100%; overflow-x: auto; padding: 20px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--background-dark-grey); color: var(--white-color); font-size: 13px; line-height: 1.7; tab-size: 2; }
   code { font-family: "Source Code Pro", monospace; } @media(max-width: 480px) { pre { padding: 14px; font-size: 12px; } }
 `;
 const ExampleDialog = styled(Dialog)`
-  .MuiDialogContent-root { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .MuiDialogContent-root { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; &:focus-visible { outline-offset: -3px; } }
   .MuiDialog-paper { margin: 16px; width: calc(100% - 32px); max-width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border-radius: 24px; border: 1px solid var(--border-color); background: var(--background-dark-color); color: var(--white-color); box-shadow: 0 20px 80px rgba(0, 0, 0, .35); }
   ${exampleStyles}
 `;

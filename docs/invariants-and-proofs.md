@@ -41,7 +41,9 @@ The proof allows shared edges; it does not guarantee sidebar, diagram, or text c
 
 **Sweep proof.** Sort by start day and maintain the maximum end $L$ seen so far. For the next start $s$, if $s\le L+1$ day, the next interval overlaps or touches the rightmost covered run on the day grid. If $s>L+1$ day, exactly `[L + 1 day, s − 1 day]` is newly known uncovered: all earlier intervals end by $L$, and sorted future starts cannot fill it. Updating $L$ to the larger end preserves the invariant; once $L=+\infty$ no later gap is possible. The summary spans the earliest start through the maximum end; it is not a claim of continuous employment.
 
-[`experience.ts`](../src/data/experience.ts) retains exact source dates and role order. The employer summary formats month/year, while disclosure shows the original endpoints at day precision and any enabled break notes. Microsoft suppresses its computed one-day break note; Buffalo displays its gap. `Present`/`current` represents an open-ended source record, not an as-of-now check. The era-less display is intended for ordinary CE employment years: ISO year `0000` otherwise formats indistinguishably from `0001` with the current formatter. A bounded calendar-day oracle tests overlap, duplication, ordering, and open ends around year and leap-day boundaries.
+[`experience.ts`](../src/data/experience.ts) keeps the exact source dates and lists roles newest first. On desktop and mobile, employer summaries, expanded roles, and break notes show only the month and year. A period within one month appears once (for example, `Apr 2026`). `Present`/`current` represents an open-ended source record, not an as-of-now check.
+
+The sweep keys each break by the exact date work resumes. The timeline places it below the last role starting that day, even if several breaks have the same month label. Microsoft suppresses its one-day break note; Buffalo shows `Feb 2024 – Aug 2024` between its roles. The era-less display is intended for ordinary CE employment years: ISO year `0000` otherwise formats indistinguishably from `0001` with the current formatter. A bounded calendar-day oracle tests overlap, duplication, ordering, and open ends around year and leap-day boundaries.
 
 ## Navigation, clipboard, and PDF lifecycle
 
@@ -51,7 +53,13 @@ The proof allows shared edges; it does not guarantee sidebar, diagram, or text c
 
 ## Performance and deletion scope
 
-Measured separate before and after Vite production builds under `/mallireddy09/` using fresh Pixel 7 Chromium contexts. The probe decoded and fetched the selected URLs of the eight certificate thumbnails and two rocket images, then loaded all three Resume canvases.
+**Homepage lab comparison, December 13, 2026.** Compared the existing working tree (including the Experience changes) with the optimized production build, both served at `/mallireddy09/`. Lighthouse 13.8.0 used three cold Chromium 156 runs per profile per build. The medians below are local simulations, not field results.
+
+- Mobile (412 × 823, 4× CPU slowdown, 150 ms RTT, 1,638.4 Kbps): LCP 2.29 → 1.24 s, CLS 0.00337 → 0.00325, TBT 182 → 67.5 ms. Transfer fell from 724,159 to 525,040 bytes.
+- Desktop (1350 × 940, 1× CPU, 40 ms RTT, 10,240 Kbps): LCP 0.48 → 0.16 s, CLS 0.00151 → 0.00130, TBT 3.5 → 0 ms. Transfer fell from 848,229 to 620,886 bytes.
+- The HTML entry and its module preloads went from 241,602 to 213,529 gzip bytes of JavaScript (individual gzip level 6). The full build grew by 82,489 bytes because the original artwork remains available alongside smaller variants and local fonts. Neither a lab score nor TBT measures real-user INP.
+
+**Earlier preview-only comparison.** Measured separate Vite production builds under `/mallireddy09/` using fresh Pixel 7 Chromium contexts. The probe decoded and fetched the selected URLs of the eight certificate thumbnails and two rocket images, then loaded all three Resume canvases.
 
 - **Preview response bodies:** 4,074,444 → 223,912 bytes (94.5% less). Original certificate PNGs remain the artwork-link destinations, and original public artwork URLs are preserved.
 - **Mobile Resume canvas storage:** 50,217,120 → 10,224,576 estimated RGBA bytes (79.6% less), computed as `width × height × 4` per canvas. Each page's backing dimensions changed from `1720 × 2433` to `776 × 1098` in the probe.
@@ -63,7 +71,7 @@ Measured separate before and after Vite production builds under `/mallireddy09/`
 - **Content and accessibility:** `PortfolioPage.test.tsx`, `employmentDates.test.ts`, and browser `experience`/`certifications` cover shipped content, disclosures, invalid/reversed dates, leap-year gaps, responsive layout and theme; `ProjectsPage.test.tsx`, `Skills.test.tsx`, `Title.test.tsx`, and `useContentReveal.test.tsx` cover representative links, filters, headings and reveal behavior.
 - **Interactive/media:** browser `pipeline`, `pipeline-artwork`, `modal-scroll`, `mobile-previews`, `profile-previews`, `company-previews`, `portrait`, `particles`, and `project-previews` sample mouse, touch, keyboard, viewport, animation and modal behavior. Colocated component, sphere, demo and playback suites check individual contracts against fixtures and mocked clocks/observers.
 - **Contact and Resume:** `ContactPage.test.tsx` and browser `contact` cover the email fallback, copy feedback, timeout, and out-of-order result ownership; `ResumePage.test.tsx`, `ResumePdfViewer.test.tsx`, and browser `resume` cover the route, PDF sizing, ordered partial results, supported links, teardown, and exact download bytes. Browser `certifications` distinguishes the delivered thumbnails from the full artwork links; project tests exercise both image load orders and readiness reset.
-- **Build, assets and deployment:** `publicAsset.test.ts` and browser `security` cover representative asset URLs and production CSP behavior under the deployment base. The Pages workflow also runs dependency audit, typecheck, unit tests and the production build before browser checks. Browser projects are desktop Chrome and Pixel 7 emulation on Chromium; they do not cover Safari, Firefox, physical devices or actual Pages deployment configuration. Static content and imported assets are exercised selectively, not independently verified.
+- **Build, assets and deployment:** `seo.test.ts`, `publicAsset.test.ts` and browser `production` and `security` cover metadata, the sitemap, deployed asset paths and CSP behavior. The Pages workflow runs dependency audit, typecheck, unit tests and the production build before Chromium checks. `CROSS_BROWSER=1` adds Firefox and WebKit locally. The browser `accessibility` and `layout` cases cover keyboard paths, contrast-related focus indicators, motion, two themes and enlarged text. These checks do not certify WCAG compliance or replace assistive-technology, physical-device or live deployment testing.
 
 ## Historical fix coverage
 

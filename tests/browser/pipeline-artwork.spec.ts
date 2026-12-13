@@ -62,7 +62,13 @@ for (const theme of ["dark", "light"]) {
       });
       expect(amplitude).toBeGreaterThan(5);
     }
-    await page.locator("#skills").scrollIntoViewIfNeeded();
+    const panel = page.locator("#skills .pipeline");
+    await panel.scrollIntoViewIfNeeded();
+    await expect(panel).toHaveAttribute("data-scroll-revealed", "true");
+    // Wait only for the panel translation. Its child artwork must keep moving during the measurements.
+    await panel.evaluate(async element => {
+      await Promise.all(element.getAnimations().map(animation => animation.finished));
+    });
     for (const [name, selector, property] of [
       ["Ingest", ".ingestion-packet", "offset-distance"], ["Process", ".gear-wheel", "transform"],
       ["Store", ".storage-light", "opacity"], ["Observe", ".scan-glass", "transform"],

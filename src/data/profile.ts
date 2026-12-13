@@ -8,7 +8,7 @@ export const companies = {
   buffalo: { name: "University at Buffalo", url: "https://www.buffalo.edu/", logo: publicAsset("/images/3d/buffalo-brand-render.webp") },
   nineleaps: { name: "Nineleaps", url: "https://www.nineleaps.com/", logo: publicAsset("/images/3d/nineleaps-brand-render.webp") },
   uber: { name: "Uber", url: "https://www.uber.com/", logo: publicAsset("/images/3d/uber-brand-render.webp") },
-  gitam: { name: "GITAM University", url: "https://www.gitam.edu/", logo: publicAsset("images/3d/gitam-brand-clear.png") },
+  gitam: { name: "GITAM University", url: "https://www.gitam.edu/", logo: publicAsset("images/3d/gitam-brand-clear.webp") },
 } satisfies Record<string, Company>;
 
 export const PROFILE = {

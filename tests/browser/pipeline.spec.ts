@@ -37,9 +37,9 @@ for (const theme of ["dark", "light"]) {
   });
 }
 
-test("phone-sized screens keep every example inside the viewport", async ({ page }, testInfo) => {
+test("phone-sized screens keep every example inside the viewport", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  if (testInfo.project.name === "desktop") {
+  if (!isMobile) {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto("./");
     await page.locator(".hero-art").getByRole("button", { name: "Databases", exact: true }).hover();
@@ -52,13 +52,13 @@ test("phone-sized screens keep every example inside the viewport", async ({ page
     await page.goto("./");
     const database = page.locator(".hero-art").getByRole("button", { name: "Databases", exact: true });
     await database.hover();
-    if (testInfo.project.name === "desktop") {
+    if (!isMobile) {
       await expect(page.getByRole("dialog", { name: "Databases", exact: true })).toBeVisible();
       await page.keyboard.press("Escape");
     } else expect(await page.getByRole("dialog").count()).toBe(0);
     for (const stage of stages) {
       const node = page.locator(".hero-art").getByRole("button", { name: stage.name, exact: true });
-      if (testInfo.project.name === "mobile") await node.tap(); else await node.click();
+      if (isMobile) await node.tap(); else await node.click();
       const dialog = page.getByRole("dialog", { name: stage.name, exact: true });
       await expect(dialog).toBeVisible();
       const bounds = (await dialog.boundingBox())!;
@@ -75,8 +75,8 @@ test("phone-sized screens keep every example inside the viewport", async ({ page
 });
 
 for (const theme of ["dark", "light"]) {
-  test(`pipeline examples appear on hover in ${theme} mode`, async ({ page }, testInfo) => {
-    test.skip(testInfo.project.name !== "desktop");
+  test(`pipeline examples appear on hover in ${theme} mode`, async ({ page, isMobile }) => {
+    test.skip(isMobile);
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("./");
     if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();

@@ -53,7 +53,21 @@ export default defineConfig({
     },
   }],
   base: process.env.PUBLIC_URL ? `${process.env.PUBLIC_URL.replace(/\/$/, "")}/` : "/",
-  build: { outDir: "build" },
+  build: {
+    outDir: "build",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            // Keep React and routing cacheable across portfolio content edits.
+            { name: "framework", test: /node_modules\/(react|react-dom|react-router|react-router-dom|scheduler)\// },
+            // Load the background once. Nested plugin downloads can race a fast switch to Resume.
+            { name: "Particle", test: /node_modules\/@tsparticles\/|src\/Components\/Particle\.tsx$/, includeDependenciesRecursively: false },
+          ],
+        },
+      },
+    },
+  },
   server: { host: "127.0.0.1", port: 3000, strictPort: true },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true },
   test: {

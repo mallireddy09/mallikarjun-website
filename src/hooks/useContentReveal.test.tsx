@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { vi } from "vitest";
 import useContentReveal from "./useContentReveal";
+import { MotionPaused } from "./useReducedMotion";
 
 let intersect: IntersectionObserverCallback;
 let motionChanged: () => void;
@@ -30,8 +31,12 @@ function Harness({ extra = false }: { extra?: boolean }) {
   </div>;
 }
 
-function enter(element: Element) {
-  act(() => intersect([{ target: element, isIntersecting: true } as IntersectionObserverEntry], observer));
+function enter(element: Element, callback = intersect, source = observer) {
+  const rect = element.getBoundingClientRect();
+  act(() => callback([{
+    target: element, isIntersecting: true, intersectionRatio: 1, time: 0,
+    boundingClientRect: rect, intersectionRect: rect, rootBounds: null,
+  }], source));
 }
 
 beforeEach(() => {
@@ -52,6 +57,19 @@ afterEach(() => {
   vi.restoreAllMocks();
   if (originalAnimate) Object.defineProperty(Element.prototype, "animate", originalAnimate);
   else Reflect.deleteProperty(Element.prototype, "animate");
+});
+
+test("turning on reduced motion in the menu immediately reveals pending content", () => {
+  const { rerender } = render(<MotionPaused value={false}><Harness /></MotionPaused>);
+  const card = screen.getByTestId("card");
+  const previousObserver = observer;
+  const queued = intersect;
+  expect(card).toHaveClass("scroll-reveal-pending");
+  rerender(<MotionPaused value={true}><Harness /></MotionPaused>);
+  expect(card).not.toHaveClass("scroll-reveal-pending");
+  enter(card, queued, previousObserver);
+  expect(animate).not.toHaveBeenCalled();
+  expect(previousObserver.disconnect).toHaveBeenCalled();
 });
 
 test("an offscreen card reveals on entry and stays visible after the animation", () => {

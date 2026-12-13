@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { createPath, Link, MemoryRouter, useLocation } from "react-router-dom";
 import App from "./App";
 
-vi.mock("./Components/Particle", () => ({ default: () => null }));
+vi.mock("./Components/Particle", () => ({ default: () => <div data-testid="particles" /> }));
 vi.mock("./Components/ResumePdfViewer", () => ({ default: () => null }));
 
 vi.mock("./Pages/PortfolioPage", () => ({ default: () => null }));
@@ -29,7 +29,9 @@ beforeEach(() => {
     addEventListener: vi.fn((_event: string, listener: typeof onMediaChange) => { onMediaChange = listener; }),
     removeEventListener: vi.fn(),
   };
-  window.matchMedia = vi.fn(() => media);
+  window.matchMedia = vi.fn(query => query === media.media ? media : {
+    ...media, media: query, matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn(),
+  });
 });
 
 afterEach(() => {
@@ -39,34 +41,62 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-test("sidebar starts closed and cycles keyboard focus while open", () => {
+test("sidebar starts closed and cycles keyboard focus while open", async () => {
   const { container } = render(<MemoryRouter><App /></MemoryRouter>);
+  expect(await screen.findByTestId("particles")).toBeInTheDocument();
   const sidebar = container.querySelector<HTMLElement>("#site-sidebar")!;
   const menuButton = screen.getByRole("button", { name: "Open menu" });
   expect(sidebar).toHaveAttribute("aria-hidden", "true");
   expect(sidebar).toHaveAttribute("inert");
   expect(menuButton).toHaveAttribute("aria-expanded", "false");
+  expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
+  const main = screen.getByRole("main");
+  expect(main).toHaveAttribute("id", "main-content");
+  expect(main).toHaveAttribute("tabindex", "-1");
 
   fireEvent.click(menuButton);
+  expect(screen.getByRole("dialog", { name: "Site navigation" })).toHaveAttribute("aria-modal", "true");
+  expect(main).toHaveAttribute("inert");
   expect(sidebar).toHaveAttribute("aria-hidden", "false");
   expect(sidebar).not.toHaveAttribute("inert");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  const items = [...sidebar.querySelectorAll<HTMLAnchorElement>("a[href]"), menuButton];
+  const theme = screen.getByRole("button", { name: "Toggle theme" });
+  const items = [...sidebar.querySelectorAll<HTMLElement>("a[href], input"), theme, menuButton];
   expect(items[0]).toHaveFocus();
-  for (const [index, item] of items.entries()) {
-    item.focus();
-    fireEvent.keyDown(window, { key: "Tab" });
-    expect(items[(index + 1) % items.length]).toHaveFocus();
-    item.focus();
-    fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
-    expect(items[(index + items.length - 1) % items.length]).toHaveFocus();
-  }
-
-  fireEvent.keyDown(window, { key: "Escape" });
+  await act(async () => {
+    for (const [index, item] of items.entries()) {
+      item.focus();
+      fireEvent.keyDown(window, { key: "Tab" });
+      expect(items[(index + 1) % items.length]).toHaveFocus();
+      item.focus();
+      fireEvent.keyDown(window, { key: "Tab", shiftKey: true });
+      expect(items[(index + items.length - 1) % items.length]).toHaveFocus();
+    }
+    fireEvent.keyDown(window, { key: "Escape" });
+  });
   expect(sidebar).toHaveAttribute("aria-hidden", "true");
   expect(sidebar).toHaveAttribute("inert");
   expect(menuButton).toHaveFocus();
   expect(document.body).not.toHaveClass("nav-open");
+  expect(main).not.toHaveAttribute("inert");
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+});
+
+test("theme and motion controls report their state without trapping desktop focus", () => {
+  media.matches = true;
+  const { container } = render(<MemoryRouter><App /></MemoryRouter>);
+  const theme = screen.getByRole("button", { name: "Toggle theme" });
+  expect(theme).toHaveAttribute("aria-pressed", "false");
+  fireEvent.click(theme);
+  expect(theme).toHaveAttribute("aria-pressed", "true");
+  const motion = screen.getByRole("checkbox", { name: "Reduce motion" });
+  expect(motion).not.toBeChecked();
+  fireEvent.click(motion);
+  expect(motion).toBeChecked();
+  expect(container.querySelector(".App")).toHaveAttribute("data-reduced-motion");
+  fireEvent.click(motion);
+  expect(container.querySelector(".App")).not.toHaveAttribute("data-reduced-motion");
+  expect(screen.getByRole("main")).not.toHaveAttribute("inert");
 });
 
 test.each([0, 1, 400, 779])("a drawer reopened after %d ms ignores its old dismissal timer", elapsed => {

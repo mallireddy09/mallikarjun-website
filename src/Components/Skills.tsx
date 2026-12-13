@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import styled from "styled-components";
 import Title from "./Title";
 import { initSkillSphere } from "../helper/sphere";
+import { MotionPaused } from "../hooks/useReducedMotion";
 import StageTypedText from "./StageTypedText";
 import PipelineArtwork from "./PipelineArtwork";
 import skillsSections from "../data/skills";
@@ -16,7 +17,8 @@ const STAGES = [
 ];
 
 function SkillSphere() {
-  useEffect(() => initSkillSphere(), []);
+  const paused = useContext(MotionPaused);
+  useEffect(() => initSkillSphere(paused), [paused]);
   return (
     <div id="mainSphereContainer">
       <canvas id="myCanvas" aria-hidden="true" />
@@ -62,16 +64,27 @@ function SkillSphere() {
 }
 
 export default function Skills() {
-  const [active, setActive] = useState(0);
-  const [glassTrigger, setGlassTrigger] = useState({ index: -1, count: 0 });
-  const [arrowTrigger, setArrowTrigger] = useState({ index: -1, count: 0 });
-  const selectStage = (index: number) => {
-    setActive(index);
-    setGlassTrigger(c => ({ index, count: c.count + 1 }));
-    setArrowTrigger(c => c.index === index ? c : { index, count: c.count + 1 });
-  };
+  const [{ active, selections }, setSelection] = useState({ active: 0, selections: 0 });
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const stage = STAGES[active];
+  const animate = selections > 0;
+  const last = STAGES.length - 1;
+  const selectStage = (index: number) => {
+    setSelection(previous => ({ active: index, selections: previous.selections + 1 }));
+  };
+  const handleKey = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next: number;
+    switch (event.key) {
+      case "ArrowRight": next = index === last ? 0 : index + 1; break;
+      case "ArrowLeft": next = index === 0 ? last : index - 1; break;
+      case "Home": next = 0; break;
+      case "End": next = last; break;
+      default: return;
+    }
+    event.preventDefault();
+    selectStage(next);
+    tabs.current[next]?.focus();
+  };
   return <SkillsStyled>
     <div className="skills-heading-row">
       <Title title="Skills" span="skills" />
@@ -80,21 +93,30 @@ export default function Skills() {
     <div className="pipeline">
       <p>Explore how I think about a data platform.</p>
       <div className="stage-tabs" role="tablist" aria-label="Data platform stages">
-        {STAGES.map((item, index) => <button key={item.name} className={glassTrigger.index === index ? "stage-clicked" : undefined} ref={el => { tabs.current[index] = el; }} role="tab" id={`stage-${index}`} aria-selected={active === index} aria-controls="stage-panel" tabIndex={active === index ? 0 : -1} onClick={() => selectStage(index)} onKeyDown={e => {
-          const next = e.key === "ArrowRight" ? (index + 1) % 4 : e.key === "ArrowLeft" ? (index + 3) % 4 : e.key === "Home" ? 0 : e.key === "End" ? 3 : undefined;
-          if (next !== undefined) { e.preventDefault(); selectStage(next); tabs.current[next]?.focus(); }
-        }}><span key={glassTrigger.index === index ? glassTrigger.count : 0} className="stage-sheen" aria-hidden="true" /><svg className="stage-image" viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><PipelineArtwork kind={item.artwork} /></svg><span className="stage-name">{item.name}</span><span key={`${index}-${arrowTrigger.index === index ? arrowTrigger.count : 0}`} className={`stage-arrow${arrowTrigger.index === index ? " is-moving" : ""}`} aria-hidden="true">{index === 3 ? "↗" : "→"}</span></button>)}
+        {STAGES.map((item, index) => {
+          const selected = active === index;
+          const clicked = selected && animate;
+          return <button key={item.name} className={clicked ? "stage-clicked" : undefined}
+            ref={el => { tabs.current[index] = el; }} role="tab" id={`stage-${index}`}
+            aria-selected={selected} aria-controls="stage-panel" tabIndex={selected ? 0 : -1}
+            onClick={() => selectStage(index)} onKeyDown={event => handleKey(event, index)}>
+            <span key={clicked ? selections : 0} className="stage-sheen" aria-hidden="true" />
+            <svg className="stage-image" viewBox="0 0 100 100" width="64" height="64" aria-hidden="true"><PipelineArtwork kind={item.artwork} /></svg>
+            <span className="stage-name">{item.name}</span>
+            <span className={`stage-arrow${clicked ? " is-moving" : ""}`} aria-hidden="true">{index === last ? "↗" : "→"}</span>
+          </button>;
+        })}
       </div>
       <div className="pipeline-flow" aria-hidden="true">
         <div className="flow-track"><span className="flow-packet" /></div>
         {STAGES.map((item, index) => <span key={item.name} className={`flow-node${active === index ? " is-active" : ""}`} />)}
       </div>
       <div key={active} id="stage-panel" role="tabpanel" aria-labelledby={`stage-${active}`} className="stage-content" tabIndex={0}>
-        <h3><StageTypedText text={stage.title} animate={arrowTrigger.index !== -1} duration={650} /></h3>
+        <h3><StageTypedText text={stage.title} animate={animate} duration={650} /></h3>
         <div className="stage-description">
-          <p><StageTypedText text={stage.text} animate={arrowTrigger.index !== -1} /></p>
+          <p><StageTypedText text={stage.text} animate={animate} /></p>
           <ul className="stage-tools" aria-label={`${stage.name} technologies`}>
-            {stage.tools.split(" · ").map((tool, index) => <li key={tool}><StageTypedText text={tool} animate={arrowTrigger.index !== -1} duration={Math.max(260, tool.length * 40)} delay={index * 180 + 40} /></li>)}
+            {stage.tools.split(" · ").map((tool, index) => <li key={tool}><StageTypedText text={tool} animate={animate} duration={Math.max(260, tool.length * 40)} delay={index * 180 + 40} /></li>)}
           </ul>
         </div>
       </div>
@@ -112,10 +134,10 @@ const SkillsStyled = styled.div`
   .skills-heading-row { display: flex; align-items: center; justify-content: flex-start; gap: 28px; }
   .skills-heading-row > .reveal { flex: 0 1 auto; min-width: 0; }
   .skills-ball { width: 150px; max-width: 100%; flex: 0 0 150px; }
-  .skills-ball #mainSphereContainer { width: 100%; }
-  .skills-ball #myCanvas { width: 100%; height: auto; aspect-ratio: 1; }
+  .skills-ball #mainSphereContainer { margin: 0 auto; overflow: hidden; width: 100%; display: flex; justify-content: center; align-items: center; }
+  .skills-ball #myCanvas { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 1; }
   @media(max-width: 480px) { .skills-heading-row { gap: 16px; } .skills-ball { width: 110px; flex-basis: 110px; } }
-  .pipeline { margin-top: 2rem; padding: clamp(20px, 3vw, 40px); background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .07), transparent 60%), var(--background-dark-grey); border: 1px solid var(--glass-border); border-radius: 24px; }
+  .pipeline { container-type: inline-size; margin-top: 2rem; padding: clamp(20px, 3vw, 40px); background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .07), transparent 60%), var(--background-dark-grey); border: 1px solid var(--glass-border); border-radius: 24px; }
   .pipeline > p { color: var(--font-light-color); margin-bottom: 28px; }
   .stage-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
   .stage-tabs button { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 12px 8px; background: linear-gradient(145deg, rgba(var(--primary-color-rgb), .14), rgba(var(--primary-color-rgb), .04)); color: var(--white-color); border: 1px solid rgba(var(--primary-color-rgb), .18); border-radius: 20px; padding: 20px; font: inherit; font-size: clamp(20px, 2.1vw, 29px); cursor: pointer; text-align: left; box-shadow: inset 0 1px 0 rgba(225, 244, 255, .12); backdrop-filter: blur(12px); transition: transform .25s, box-shadow .25s, border-color .25s; }
@@ -144,7 +166,6 @@ const SkillsStyled = styled.div`
   .stage-content { position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: start; gap: 32px; margin-top: 18px; padding: 28px; border-radius: 16px; border: 1px solid rgba(var(--primary-color-rgb), .16); border-left: 3px solid var(--primary-color); background: linear-gradient(135deg, rgba(var(--primary-color-rgb), .06), transparent 70%), var(--background-dark-color); min-height: 180px; }
   .stage-content::before { content: ""; position: absolute; z-index: -1; inset: -25%; border-radius: inherit; pointer-events: none; background: radial-gradient(ellipse at 20% 50%, rgba(var(--primary-color-rgb), .1), transparent 60%); }
   .typed-text { display: block; position: relative; color: inherit; }
-  .type-accessible { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .type-reserve { display: block; visibility: hidden; color: inherit; }
   .type-visible { position: absolute; inset: 0; color: inherit; }
   .typing-caret { display: inline-block; height: .9em; width: 2px; margin-left: 2px; vertical-align: -.08em; background: var(--primary-color); animation: typing-blink .6s steps(1) infinite; }
@@ -165,13 +186,13 @@ const SkillsStyled = styled.div`
   details[open] > summary { position: relative; padding: 24px; margin-bottom: 20px; font-weight: 700; }
   .categories { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; padding-bottom: 20px; }
   .skill-category { ${liquidGlassSurface} min-width: 0; padding: 26px; border-radius: 16px; }
-  .categories h4 { display: flex; align-items: center; gap: 10px; color: var(--primary-color); margin-bottom: 18px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+  .categories h4 { display: flex; align-items: center; gap: 10px; color: var(--accent-on-surface); margin-bottom: 18px; font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
   .categories h4::before { content: ""; flex: 0 0 3px; height: 16px; border-radius: 3px; background: var(--gradient-primary); }
   .skill-links { display: flex; flex-wrap: wrap; gap: 10px; }
   .skill-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 8px 16px; border: 1px solid var(--border-color); border-radius: 100px; color: var(--font-light-color); font-size: 16px; transition: color .2s, border-color .2s, background-color .2s; }
-  .skill-links a:hover, .skill-links a:focus-visible { color: var(--primary-color); border-color: var(--primary-color); background: var(--background-light-color-2); }
+  .skill-links a:hover, .skill-links a:focus-visible { color: var(--accent-on-surface); border-color: var(--primary-color); background: var(--background-light-color-2); }
   @media(prefers-reduced-motion: reduce) { details > summary { transition: none; } }
-  @media(max-width: 800px) { .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @container (max-width: 700px) { .stage-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media(max-width: 650px) {
     .stage-tabs { grid-template-columns: 1fr 1fr; gap: 8px; }
     .stage-tabs button { padding: 16px 14px; font-size: 20px; }

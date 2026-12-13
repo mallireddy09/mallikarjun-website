@@ -3,7 +3,7 @@ import styled from "styled-components";
 import useProjectPlayback from "../hooks/useProjectPlayback";
 import { EXPENSE_CATEGORIES, PHONE_DEMO_TABS, PHONE_SCREEN_DURATION, phoneDemoTab, flightFrame, moneyFrame } from "../data/projectDemo";
 import { publicAsset } from "../helper/publicAsset";
-import portrait from "../img/arjun_image.jpg";
+import portrait from "../img/arjun_image-thumb.webp?no-inline";
 import type { ProjectPreviewData } from "../types/portfolio";
 
 const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -13,18 +13,7 @@ function wedge(start: number, end: number, radius: number) {
   return `M0 0L${point(start)}A${radius} ${radius} 0 ${end - start > Math.PI ? 1 : 0} 1 ${point(end)}Z`;
 }
 
-interface CachedFinanceRender {
-  balanceText: string;
-  incomeText: string;
-  spentText: string;
-  savedText: string;
-  billText: string;
-  savedPct: number;
-  mixAttr: string;
-  rowAmounts: string[];
-  slices: (ReturnType<typeof moneyFrame>["pie"][number] & { start: number; end: number; path: string; offset: string })[];
-}
-function buildFinanceRender(tab: number): CachedFinanceRender {
+function buildFinanceRender(tab: number) {
   const values = moneyFrame(tab * PHONE_SCREEN_DURATION);
   let angle = -Math.PI / 2;
   const slices = values.pie.map(category => {
@@ -36,6 +25,7 @@ function buildFinanceRender(tab: number): CachedFinanceRender {
   });
   const spentText = dollars.format(values.spent);
   return {
+    values,
     balanceText: dollars.format(values.balance),
     incomeText: dollars.format(values.income),
     spentText,
@@ -47,18 +37,16 @@ function buildFinanceRender(tab: number): CachedFinanceRender {
     slices,
   };
 }
-const PRECOMPUTED_FINANCE_RENDERS = [0, 1, 2].map(buildFinanceRender);
+const PRECOMPUTED_FINANCE_RENDERS = PHONE_DEMO_TABS.map((_, tab) => buildFinanceRender(tab));
 
-export function getCachedFinanceRender(tab: number): CachedFinanceRender {
+export function getCachedFinanceRender(tab: number) {
   return PRECOMPUTED_FINANCE_RENDERS[tab];
 }
 
-const FinanceScene = memo(function FinanceScene({ time }: { time: number }) {
+const FinanceScene = memo(function FinanceScene({ tab }: { tab: number }) {
   const id = `money-${useId().replace(/:/g, "")}`;
-  const values = moneyFrame(time);
-  const tab = phoneDemoTab(time);
+  const { values, balanceText, incomeText, spentText, savedText, billText, savedPct, mixAttr, rowAmounts, slices } = getCachedFinanceRender(tab);
   const rows = values.screens[tab];
-  const { balanceText, incomeText, spentText, savedText, billText, savedPct, mixAttr, rowAmounts, slices } = getCachedFinanceRender(tab);
   return <svg className="finance-scene" viewBox="0 0 720 480" focusable="false">
     <defs>
       <clipPath id={`${id}-avatar`}><circle cx="195" cy="67" r="13"/></clipPath>
@@ -139,20 +127,26 @@ function ProjectPreviewScene(props: ProjectPreviewData) {
   const [backdropLoaded, setBackdropLoaded] = useState(false);
   const [rocketLoaded, setRocketLoaded] = useState(false);
   const { ref, running, time } = useProjectPlayback(kind === "finance" || (backdropLoaded && rocketLoaded), kind === "rocket");
-  const flight = flightFrame(time);
-  return <PreviewStyled ref={ref} className="project-preview" data-preview={kind} data-running={running} aria-hidden="true" style={{ "--project-play-state": running ? "running" : "paused" } as CSSProperties}>
-    {kind === "finance" ? <FinanceScene time={Math.floor(time / PHONE_SCREEN_DURATION) * PHONE_SCREEN_DURATION}/> : <>
-      <img className="flight-backdrop" onLoad={() => setBackdropLoaded(true)} onError={() => setBackdropLoaded(false)} src={props.image} alt="" loading="lazy" decoding="async"/>
+  let scene: React.ReactElement;
+  if (kind === "finance") {
+    scene = <FinanceScene tab={phoneDemoTab(time)} />;
+  } else {
+    const flight = flightFrame(time);
+    scene = <>
+      <img className="flight-backdrop" onLoad={() => setBackdropLoaded(true)} onError={() => setBackdropLoaded(false)} src={props.image} alt="" width="1200" height="800" loading="lazy" decoding="async"/>
       <div className="flight-shade"/>
       <div className="rocket-rig" style={{ transform: `translate(-50%, ${-135 * flight.height}%)` }}>
         <span className="rocket-flame" style={{ opacity: flight.engine, transform: `scaleY(${.3 + flight.engine})` }}/>
-        <img className="rocket-cutout" onLoad={() => setRocketLoaded(true)} onError={() => setRocketLoaded(false)} src={publicAsset("/images/3d/spacex-rocket-live.webp")} alt="" loading="lazy" decoding="async"/>
+        <img className="rocket-cutout" onLoad={() => setRocketLoaded(true)} onError={() => setRocketLoaded(false)} src={publicAsset("/images/3d/spacex-rocket-live.webp")} alt="" width="384" height="576" loading="lazy" decoding="async"/>
       </div>
       {[-1, 1].map(d => <div key={d} className={`pad-smoke ${d < 0 ? "smoke-left" : "smoke-right"}`} style={{ opacity: flight.smoke, transform: `translateX(${d * (60 - flight.smoke * 40)}%) scale(${2 - flight.smoke})` }}/>)}
       <span className="flight-demo">FLIGHT DEMO</span><span className="flight-phase" data-phase={flight.phase}>{flight.phase}</span>
       <div className="flight-metrics"><div><small>ALTITUDE</small><strong className="flight-altitude">{flight.altitude.toLocaleString()} <span>m</span></strong></div><div><small>VERTICAL SPEED</small><strong className="flight-speed">{flight.speed} <span>m/s</span></strong></div></div>
       <div className="flight-progress"><span style={{ width: `${flight.progress * 100}%` }}/></div>
-    </>}
+    </>;
+  }
+  return <PreviewStyled ref={ref} className="project-preview" data-preview={kind} data-running={running} aria-hidden="true" style={{ "--project-play-state": running ? "running" : "paused" } as CSSProperties}>
+    {scene}
   </PreviewStyled>;
 }
 
@@ -167,10 +161,10 @@ const PreviewStyled = styled.div`
   .demo-dot { animation: project-demo-pulse 2s ease-in-out infinite; }
   .flight-backdrop { display: block; width: 100%; height: 100%; object-fit: cover; }
   .flight-shade { position: absolute; inset: 0; background: linear-gradient(transparent 65%, #041d3c80); pointer-events: none; }
-  .rocket-rig { position: absolute; left: 50%; top: 3%; width: 36%; height: 76%; transform: translateX(-50%); }
+  .rocket-rig { position: absolute; left: 50%; top: 3%; width: 36%; height: 76%; }
   .rocket-cutout { display: block; position: relative; z-index: 1; width: 100%; height: 100%; object-fit: contain; }
-  .rocket-flame { position: absolute; left: 44%; top: 89%; width: 12%; height: 20%; transform-origin: center top; border-radius: 45% 45% 50% 50%; background: radial-gradient(ellipse at 50% 10%, #fff 15%, #ffec8b 36%, #ffae27 60%, #ff7d0800 75%); filter: drop-shadow(0 0 8px #ffbb48); opacity: 0; }
-  .pad-smoke { position: absolute; top: 71%; left: 44%; width: 20%; height: 11%; border-radius: 50%; background: radial-gradient(ellipse, #fff9, #edf4ff44 45%, transparent 72%); filter: blur(3px); opacity: 0; pointer-events: none; }
+  .rocket-flame { position: absolute; left: 44%; top: 89%; width: 12%; height: 20%; transform-origin: center top; border-radius: 45% 45% 50% 50%; background: radial-gradient(ellipse at 50% 10%, #fff 15%, #ffec8b 36%, #ffae27 60%, #ff7d0800 75%); filter: drop-shadow(0 0 8px #ffbb48); }
+  .pad-smoke { position: absolute; top: 71%; left: 44%; width: 20%; height: 11%; border-radius: 50%; background: radial-gradient(ellipse, #fff9, #edf4ff44 45%, transparent 72%); filter: blur(3px); pointer-events: none; }
   .flight-demo, .flight-phase { position: absolute; top: 16px; padding: 6px 9px; border: 1px solid #ffffff55; border-radius: 9px; font-size: clamp(8px, 1vw, 11px); line-height: 1.2; color: #fff; background: #09284999; backdrop-filter: blur(8px); }
   .flight-demo { left: 16px; letter-spacing: .1em; } .flight-phase { right: 16px; }
   .flight-metrics { position: absolute; top: 52px; left: 16px; display: flex; flex-direction: column; gap: 10px; padding: 10px 12px; border: 1px solid #ffffff55; border-radius: 10px; background: #09284999; backdrop-filter: blur(8px); color: #fff; text-shadow: 0 1px 4px #00234c99; }
@@ -179,5 +173,5 @@ const PreviewStyled = styled.div`
   .flight-metrics strong span { color: #d2ecff; font-size: .55em; }
   .flight-progress { position: absolute; bottom: 0; height: 3px; width: 100%; background: #ffffff25; } .flight-progress span { display: block; height: 100%; background: #b6e6ff; }
   @keyframes project-demo-pulse { 50% { opacity: .35; } }
-  @media (prefers-reduced-motion: reduce) { &, & *, & *::before, & *::after { animation: none !important; transition: none !important; } .rocket-rig { transform: translateX(-50%); } .rocket-flame, .pad-smoke { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { &, & *, & *::before, & *::after { animation: none !important; transition: none !important; } }
 `;

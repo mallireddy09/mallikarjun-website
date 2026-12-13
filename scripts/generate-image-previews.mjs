@@ -17,6 +17,10 @@ const images = [
   ]),
   ["public/images/3d/spacex-pad-live.jpg", "public/images/3d/spacex-pad-live.webp", 1200, 82],
   ["public/images/3d/spacex-rocket-live.png", "public/images/3d/spacex-rocket-live.webp", 384, 88],
+  ["public/images/3d/profile-mallikarjun-3d.png", "public/images/3d/profile-mallikarjun-3d-small.webp", 160, 94],
+  ["public/images/3d/profile-mallikarjun-3d.png", "public/images/3d/profile-mallikarjun-3d.webp", 384, 94],
+  ["public/images/3d/gitam-brand-clear.png", "public/images/3d/gitam-brand-clear.webp", 432, 94],
+  ["src/img/arjun_image.jpg", "src/img/arjun_image-thumb.webp", 96, 90],
 ];
 
 for (const [sourcePath, outputPath, maxWidth, quality] of images) {

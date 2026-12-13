@@ -38,6 +38,8 @@ test('each project image and title share one link to the correct destination', (
     expect(projects).toHaveLength(destinations.length);
     for (const [index, project] of projects.entries()) {
         const link = screen.getByRole('link', { name: `${project.title} (opens in a new tab)` });
+        expect(link).not.toHaveAttribute('aria-label');
+        expect(link.querySelector('.visually-hidden')).toHaveTextContent('(opens in a new tab)');
         expect(link).toHaveAttribute('href', destinations[index]);
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
@@ -54,7 +56,7 @@ test('each project image and title share one link to the correct destination', (
             expect(link.querySelector('.finance-scene')).toBeInTheDocument();
         }
         expect(link.querySelector('h3')).toHaveTextContent(project.title);
-        expect(Array.from(link.children).map(child => child.tagName)).toEqual(['DIV', 'H3']);
+        expect(Array.from(link.children).map(child => child.tagName)).toEqual(['DIV', 'H3', 'SPAN']);
     }
     expect(screen.queryByText('View on Google Play')).not.toBeInTheDocument();
     expect(screen.queryByText('View on GitHub')).not.toBeInTheDocument();

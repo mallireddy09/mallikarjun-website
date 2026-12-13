@@ -1,30 +1,33 @@
-export const initSkillSphere = () => {
+export const initSkillSphere = (paused = false) => {
   const DOT_RADIUS = 64, SCALE = 1.1, MIN_SPEED = 0.0007, MOUSE_SPEED = 0.05;
   const svgs = document.getElementById("svg-container");
   const canvasElement = document.getElementById("myCanvas");
   if (!svgs || !(canvasElement instanceof HTMLCanvasElement)) return () => {};
   const canvas = canvasElement;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return () => {};
+  const context = canvas.getContext("2d");
+  if (!context) return () => {};
+  const ctx = context;
 
-  const COLORS: string[][] = [];
-  const PATHS = [...svgs.children].map((svg, i) => {
+  const logos = [...svgs.children].map(svg => {
     const first = svg.children[0];
-    const root = first?.tagName === "g" ? first : svg;
-    const baseFill = first?.tagName === "g" ? (first.getAttribute("fill") ?? "#FFF") : "#FFF";
-    COLORS[i] = [...root.children].map(el => el.getAttribute("fill") ?? baseFill);
-    return [...root.children].map(el => new Path2D(el.getAttribute("d") ?? ""));
+    const group = first?.tagName === "g" ? first : null;
+    const baseFill = group?.getAttribute("fill") ?? "#FFF";
+    return [...(group ?? svg).children].map(el => ({
+      color: el.getAttribute("fill") ?? baseFill,
+      path: new Path2D(el.getAttribute("d") ?? ""),
+    }));
   });
 
-  const SAMPLES = PATHS.length;
+  const SAMPLES = logos.length;
   const PHI = Math.PI * (3 - Math.sqrt(5));
   let width = 0, height = 0, perspective = 0, centerX = 0, centerY = 0, globeRadius = 0, scaleFactor = 0, alphaFactor = 0;
   let rafId: number | null = null, slowDownTimer: number | undefined, disposed = false, mouseMoving = false;
-  let VX = MIN_SPEED, VY = MIN_SPEED, VZ = MIN_SPEED;
+  const cx = Math.cos(MIN_SPEED), sx = Math.sin(MIN_SPEED);
+  let VY = MIN_SPEED, VZ = MIN_SPEED;
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rect = canvas.getBoundingClientRect();
   let isInView = rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
-  const canAnimate = () => !disposed && isInView && !document.hidden && !motionPreference.matches;
+  const canAnimate = () => !paused && !disposed && isInView && !document.hidden && !motionPreference.matches;
   const clearSlowDownTimer = () => { window.clearTimeout(slowDownTimer); slowDownTimer = undefined; };
 
   function resizeCanvas() {
@@ -33,7 +36,7 @@ export const initSkillSphere = () => {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(width * dpr);
     canvas.height = Math.floor(height * dpr);
-    ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     perspective = width * (window.innerWidth > 768 ? 0.8 : 1.2);
     centerX = width * 0.5;
     centerY = height * 0.5;
@@ -43,18 +46,18 @@ export const initSkillSphere = () => {
   }
   resizeCanvas();
 
-  const dots = PATHS.map((paths, i) => {
+  const dots = logos.map((paths, i) => {
     const y = SAMPLES > 1 ? 1 - (i / (SAMPLES - 1)) * 2 : 0;
     const radius = Math.sqrt(Math.max(0, 1 - y * y));
     const theta = PHI * i;
-    return { colors: COLORS[i], paths, x: Math.cos(theta) * radius, y, z: Math.sin(theta) * radius, xProjected: 0, yProjected: 0, scaleProjected: 0 };
+    return { paths, x: Math.cos(theta) * radius, y, z: Math.sin(theta) * radius, scaleProjected: 0 };
   });
 
   function drawFrame(animate: boolean) {
     if (disposed) return;
-    ctx!.clearRect(0, 0, width, height);
+    ctx.clearRect(0, 0, width, height);
     dots.sort((a, b) => a.scaleProjected - b.scaleProjected);
-    const cx = Math.cos(VX), sx = Math.sin(VX), cy = Math.cos(VY), sy = Math.sin(VY), cz = Math.cos(VZ), sz = Math.sin(VZ);
+    const cy = Math.cos(VY), sy = Math.sin(VY), cz = Math.cos(VZ), sz = Math.sin(VZ);
     for (const dot of dots) {
       if (animate) {
         const x1 = dot.x * cx - dot.y * sx, y1 = dot.x * sx + dot.y * cx;
@@ -67,18 +70,17 @@ export const initSkillSphere = () => {
       const drawScale = sp * scaleFactor;
       const offset = DOT_RADIUS * drawScale;
       dot.scaleProjected = sp;
-      dot.xProjected = dot.x * globeRadius * sp + centerX - offset;
-      dot.yProjected = dot.y * globeRadius * sp + centerY - offset;
-      ctx!.save();
-      ctx!.globalAlpha = Math.abs(1 - dot.z * alphaFactor);
-      ctx!.beginPath();
-      ctx!.translate(dot.xProjected, dot.yProjected);
-      ctx!.scale(drawScale, drawScale);
-      for (let i = 0; i < dot.paths.length; i++) {
-        ctx!.fillStyle = dot.colors[i];
-        ctx!.fill(dot.paths[i]);
+      const x = dot.x * globeRadius * sp + centerX - offset;
+      const y = dot.y * globeRadius * sp + centerY - offset;
+      ctx.save();
+      ctx.globalAlpha = Math.abs(1 - dot.z * alphaFactor);
+      ctx.translate(x, y);
+      ctx.scale(drawScale, drawScale);
+      for (const { color, path } of dot.paths) {
+        ctx.fillStyle = color;
+        ctx.fill(path);
       }
-      ctx!.restore();
+      ctx.restore();
     }
   }
 
@@ -89,13 +91,22 @@ export const initSkillSphere = () => {
     rafId = window.requestAnimationFrame(render);
   }
 
+  function idleSpeed(speed: number) {
+    return speed < 0 ? -MIN_SPEED : MIN_SPEED;
+  }
+
+  function decelerate(speed: number) {
+    const next = speed / 1.3;
+    return Math.abs(next) <= MIN_SPEED ? idleSpeed(speed) : next;
+  }
+
   function pause() {
     if (rafId !== null) window.cancelAnimationFrame(rafId);
     rafId = null;
     clearSlowDownTimer();
     mouseMoving = false;
-    VY = (Math.sign(VY) || 1) * MIN_SPEED;
-    VZ = (Math.sign(VZ) || 1) * MIN_SPEED;
+    VY = idleSpeed(VY);
+    VZ = idleSpeed(VZ);
   }
 
   function syncAnimation() {
@@ -107,8 +118,8 @@ export const initSkillSphere = () => {
   function slowDownSpin() {
     slowDownTimer = undefined;
     if (mouseMoving || !canAnimate()) return;
-    VZ = Math.abs(VZ / 1.3) <= MIN_SPEED ? (Math.sign(VZ) || 1) * MIN_SPEED : VZ / 1.3;
-    VY = Math.abs(VY / 1.3) <= MIN_SPEED ? (Math.sign(VY) || 1) * MIN_SPEED : VY / 1.3;
+    VZ = decelerate(VZ);
+    VY = decelerate(VY);
     if (Math.abs(VZ) <= MIN_SPEED && Math.abs(VY) <= MIN_SPEED) return;
     slowDownTimer = window.setTimeout(slowDownSpin, 200);
   }

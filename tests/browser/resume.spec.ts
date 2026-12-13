@@ -87,8 +87,12 @@ test("opening Resume and returning preserves the theme and desktop drawer withou
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
   await expect(html).toHaveClass("light-theme");
 
+  await page.locator(".resume-pages canvas").first().waitFor();
+  await page.evaluate(() => window.scrollTo(0, 400));
+  expect(await page.evaluate(() => scrollY)).toBeGreaterThan(0);
   await page.getByRole("link", { name: "Back to portfolio" }).click();
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
+  await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
   await expect(html).toHaveClass("light-theme");
   if (!isMobile) await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
   expect(documentRequests).toBe(1);
@@ -159,8 +163,9 @@ test("a wider viewport upgrades the canvas and preserves the print layout", asyn
   const originalWidth = await firstCanvas.evaluate(canvas => (canvas as HTMLCanvasElement).width);
 
   await page.setViewportSize({ width: 1_100, height: 800 });
-  await expect.poll(() => firstCanvas.evaluate(canvas => (canvas as HTMLCanvasElement).width)).toBe(860);
-  expect(860).toBeGreaterThan(originalWidth);
+  const wideBackingWidth = await page.evaluate(() => Math.ceil(860 * Math.min(window.devicePixelRatio, 2)));
+  await expect.poll(() => firstCanvas.evaluate(canvas => (canvas as HTMLCanvasElement).width)).toBe(wideBackingWidth);
+  expect(wideBackingWidth).toBeGreaterThan(originalWidth);
   expect(await firstCanvas.evaluate(hasDocumentInk)).toBe(true);
 
   await page.emulateMedia({ media: "print" });

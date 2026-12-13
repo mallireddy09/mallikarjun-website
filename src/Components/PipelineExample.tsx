@@ -29,7 +29,7 @@ export default function PipelineExample({ example }: { example: Example }) {
       break;
     }
     case "ai":
-      content = <><section className="ai-assistant" aria-label="AI assistant example"><div className="mini-heading">AI assistant <span className="sample-badge">Generate text</span></div><div className="chat-message user-message"><small>You</small><p>{example.prompt}</p></div><div className="chat-message assistant-message"><small>Assistant</small><p>{example.answer}</p></div></section><section className="prediction-example" aria-label="Machine learning prediction example"><div className="mini-heading">ML prediction</div><p className="learning-path">{example.learning}</p><div className="feature-list" aria-label="Model inputs">{example.features.map(f => <span key={f}>{f}</span>)}</div><div className="prediction-result">{example.prediction}</div></section></>;
+      content = <><section className="ai-assistant" aria-label="AI assistant example"><div className="mini-heading">AI assistant <span className="sample-badge">Generate text</span></div><div className="chat-message user-message"><small>You</small><p>{example.prompt}</p></div><div className="chat-message assistant-message"><small>Assistant</small><p>{example.answer}</p></div></section><section className="prediction-example" aria-label="Machine learning prediction example"><div className="mini-heading">ML prediction</div><p className="learning-path">{example.learning}</p><div className="feature-list" role="group" aria-label="Model inputs">{example.features.map(f => <span key={f}>{f}</span>)}</div><div className="prediction-result">{example.prediction}</div></section></>;
       break;
   }
   return <ExampleStyled data-example-kind={example.kind}>{content}</ExampleStyled>;
@@ -40,7 +40,7 @@ const ExampleStyled = styled.div`
   strong { font-weight: 700; } small { display: block; font-size: 11px; color: var(--font-light-color); }
   .mini-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
   .sample-badge, .success-badge { display: inline-flex; align-items: center; border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 700; }
-  .sample-badge { color: var(--primary-color); background: rgba(var(--primary-color-rgb), .12); }
+  .sample-badge { color: var(--accent-on-surface); background: rgba(var(--primary-color-rgb), .12); }
   .success-badge { color: #83e1b1; background: rgba(47, 176, 117, .14); }
   .light-theme & .success-badge { color: #186342; }
   .activity-row { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; font-size: 12px; }
@@ -55,7 +55,6 @@ const ExampleStyled = styled.div`
   th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
   th { background: rgba(var(--primary-color-rgb), .1); font-weight: 700; }
   tr:last-child td { border-bottom: 0; }
-  .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .source-list, .feature-list { display: flex; flex-wrap: wrap; gap: 7px; }
   .source-list { justify-content: center; }
   .source-list span, .feature-list span { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 11px; color: var(--font-light-color); }
@@ -93,5 +92,5 @@ const ExampleStyled = styled.div`
   .assistant-message { margin-right: 18px; background: var(--background-dark-grey); }
   .prediction-example { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-color); }
   .learning-path { color: var(--font-light-color); font-size: 11px; margin: 8px 0 10px; }
-  .prediction-result { margin-top: 12px; padding: 12px; border-radius: 11px; border: 1px solid rgba(var(--primary-color-rgb), .35); color: var(--primary-color); background: rgba(var(--primary-color-rgb), .09); font-size: 14px; font-weight: 700; }
+  .prediction-result { margin-top: 12px; padding: 12px; border-radius: 11px; border: 1px solid rgba(var(--primary-color-rgb), .35); color: var(--accent-on-surface); background: rgba(var(--primary-color-rgb), .09); font-size: 14px; font-weight: 700; }
 `;

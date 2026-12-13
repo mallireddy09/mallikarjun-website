@@ -56,11 +56,12 @@ test.each([
   expect(screen.getByTestId("viewer")).toBeInTheDocument();
 });
 
-test.each(["/mallireddy09/", "/mallireddy09/resume/history"])("App retains the portfolio layout at %s", path => {
+test.each(["/mallireddy09/", "/mallireddy09/resume/history"])("App retains the portfolio layout at %s", async path => {
   const { container } = render(
     <MemoryRouter basename="/mallireddy09" initialEntries={[path]}><App /></MemoryRouter>
   );
   expect(container.querySelector("#site-sidebar")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Portfolio" })).toBeInTheDocument();
+  expect(await screen.findByTestId("particles")).toBeInTheDocument();
   expect(screen.queryByTestId("viewer")).not.toBeInTheDocument();
 });

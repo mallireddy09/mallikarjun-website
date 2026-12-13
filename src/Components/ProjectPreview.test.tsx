@@ -4,33 +4,41 @@ import * as demo from "../data/projectDemo";
 import ProjectPreview from "./ProjectPreview";
 
 const playback = vi.hoisted(() => ({ time: 0 }));
+afterEach(() => {
+  playback.time = 0;
+  vi.restoreAllMocks();
+});
+
 vi.mock("../hooks/useProjectPlayback", () => ({
   default: (ready: boolean) => ({ ref: { current: null }, running: ready, time: playback.time }),
 }));
 
-test("finance avoids rebuilding fixed bills between tab boundaries", () => {
-  playback.time = 0;
+test("finance reuses prepared tabs and skips flight calculations during playback", () => {
   const calculate = vi.spyOn(demo, "moneyFrame");
+  const flight = vi.spyOn(demo, "flightFrame");
   const { container, rerender } = render(<ProjectPreview kind="finance" />);
-  expect(calculate).toHaveBeenCalledTimes(1);
+  expect(container.querySelector(".phone-profile-photo")?.getAttribute("href")).toContain("arjun_image-thumb.webp");
+  const screen = () => container.querySelector(".phone-demo-screen");
+  const friends = screen();
+  expect(friends).toHaveAttribute("data-screen", "Friends");
   for (const time of [100, 1000, 4199]) {
     playback.time = time;
     rerender(<ProjectPreview kind="finance" />);
+    expect(screen()).toBe(friends);
   }
-  expect(calculate).toHaveBeenCalledTimes(1);
   playback.time = 4200;
   rerender(<ProjectPreview kind="finance" />);
-  expect(calculate).toHaveBeenCalledTimes(2);
-  expect(container.querySelector(".phone-demo-screen")).toHaveAttribute("data-screen", "Groups");
+  const groups = screen();
+  expect(groups).toHaveAttribute("data-screen", "Groups");
   playback.time = 5000;
   rerender(<ProjectPreview kind="finance" />);
-  expect(calculate).toHaveBeenCalledTimes(2);
+  expect(screen()).toBe(groups);
   playback.time = 8400;
   rerender(<ProjectPreview kind="finance" />);
-  expect(calculate).toHaveBeenCalledTimes(3);
-  expect(container.querySelector(".phone-demo-screen")).toHaveAttribute("data-screen", "Activity");
+  expect(screen()).toHaveAttribute("data-screen", "Activity");
   expect(container.querySelector(".phone-balance")).toHaveTextContent("$1,525");
-  calculate.mockRestore();
+  expect(flight).not.toHaveBeenCalled();
+  expect(calculate).not.toHaveBeenCalled();
 });
 
 test.each([".flight-backdrop", ".rocket-cutout"])("rocket waits for both images when %s loads first", first => {

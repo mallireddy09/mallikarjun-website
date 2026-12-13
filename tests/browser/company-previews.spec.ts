@@ -49,16 +49,19 @@ test("Uber car moves and company animations respect reduced motion", async ({ pa
 });
 
 test("keyboard users can preview companies and dismiss with Escape", async ({ page, isMobile }) => {
-  test.skip(isMobile);
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
   await page.goto("./");
   const trigger = page.getByRole("button", { name: "Preview NVIDIA", exact: true });
+  await page.keyboard.press("Tab");
   await trigger.focus();
   const preview = page.getByRole("tooltip").filter({ has: page.locator('[data-company="NVIDIA"]') });
   await expect(preview).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(preview).toBeHidden();
   await expect(trigger).toBeFocused();
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", String(isMobile));
+  expect(errors).toEqual([]);
 });
 
  test("company preview closes when tapping outside without console errors", async ({ page, isMobile }) => {

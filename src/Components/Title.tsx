@@ -4,7 +4,7 @@ import AnimatedSection from "./AnimatedSection";
 export default function Title({ title, span }: { title: string; span: string }) {
   return <AnimatedSection>
     <TitleStyled>
-      <h2>{title} <b><span aria-hidden="true">{span}</span></b></h2>
+      <h2>{title}<span aria-hidden="true" data-underlay={span} /></h2>
     </TitleStyled>
   </AnimatedSection>;
 }
@@ -18,5 +18,6 @@ const TitleStyled = styled.div`
     &::after { content: ""; position: absolute; bottom: 0; width: 3.5rem; height: 0.33rem; background: var(--gradient-primary); border-radius: 15px; left: 0; transition: width 0.4s ease; }
     &:hover::after { width: 7.4rem; }
     span { font-weight: 900; color: var(--underlay-text-color); font-size: clamp(2rem, 8vw, 5rem); position: absolute; left: 0; top: 30%; z-index: -1; user-select: none; white-space: nowrap; max-width: 100%; overflow: hidden; }
+    span::before { content: attr(data-underlay); }
   }
 `;
