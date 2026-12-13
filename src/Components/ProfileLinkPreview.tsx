@@ -1,5 +1,5 @@
 import { cloneElement, useId, useLayoutEffect, useRef, useState, type ComponentPropsWithRef, type ReactElement } from "react";
-import { Dialog, DialogContent, DialogTitle, IconButton, Tooltip, type TooltipProps } from "@mui/material";
+import { Dialog, DialogContent, DialogTitle, IconButton, Tooltip, useMediaQuery, type TooltipProps } from "@mui/material";
 import { useForkRef } from "@mui/material/utils";
 import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
 import ExternalLink from "./ExternalLink";
@@ -40,21 +40,30 @@ function ResumePagePreview() {
 
 export default function ProfileLinkPreview({ label, href, children, ...details }: HeroPreviewDetails & { label: string; href: string; children: ReactElement<ComponentPropsWithRef<"a">> }) {
   const [open, setOpen] = useState(false), [touchOpen, setTouchOpen] = useState(false);
+  const canHover = useMediaQuery(HOVER_PREVIEW_QUERY);
   const titleId = useId(), pointerType = useRef(""), anchor = useRef<HTMLAnchorElement>(null);
   const handleRef = useForkRef(children.props.ref, anchor), region = useHeroPreviewRegion(open, anchor.current);
   const profile = details.kind === "resume" ? null : details;
   const destination = new URL(href, window.location.origin), displayUrl = `${destination.hostname}${destination.pathname.replace(/\/$/, "")}`;
-  return <><PreviewTooltip open={open && region !== null} onOpen={() => { if (!touchOpen && window.matchMedia(HOVER_PREVIEW_QUERY).matches) setOpen(true); }}
-    onClose={event => { setOpen(false); if (event.type === "keydown") event.stopPropagation(); }} describeChild disableTouchListener disableInteractive enterDelay={200} leaveDelay={0} placement="top-start"
+  return <><PreviewTooltip open={open && region !== null} onOpen={() => { if (!touchOpen && canHover) setOpen(true); }}
+    onClose={event => { setOpen(false); if (event.type === "keydown") event.stopPropagation(); }} describeChild disableTouchListener enterDelay={200} leaveDelay={200} placement="top-start"
     slotProps={{ transition: { timeout: { enter: 120, exit: 0 } }, popper: { anchorEl: region ? { getBoundingClientRect: () => new DOMRect(region.left, region.top + region.height, region.width, 0) } : undefined, popperOptions: { strategy: "fixed" }, modifiers: [{ name: "flip", enabled: false }, { name: "preventOverflow", options: { altAxis: true, tether: false, padding: 16 } }] } }}
     title={<FittedProfilePreview maxWidth={(region?.width ?? 370) - 16} maxHeight={(region?.height ?? 600) - 16}>
       {profile ? <ProfilePagePreview {...profile} displayUrl={displayUrl} /> : <ResumePagePreview />}
     </FittedProfilePreview>}>
-    {cloneElement(children, profile ? {
-      ref: handleRef, onPointerDown: (e: React.PointerEvent) => { pointerType.current = e.pointerType; },
-      onClick: (e: React.MouseEvent) => { if (pointerType.current === "touch" || !window.matchMedia(HOVER_PREVIEW_QUERY).matches) { e.preventDefault(); setOpen(false); setTouchOpen(true); } pointerType.current = ""; },
-      "aria-haspopup": "dialog",
-    } : { ref: handleRef })}
+    {cloneElement(children, {
+      ref: handleRef,
+      onBlur: event => {
+        children.props.onBlur?.(event);
+        // An offscreen tooltip is already hidden, so MUI won't send a delayed close.
+        if (!region) setOpen(false);
+      },
+      ...(profile && {
+        onPointerDown: (e: React.PointerEvent) => { pointerType.current = e.pointerType; },
+        onClick: (e: React.MouseEvent) => { if (pointerType.current === "touch" || !canHover) { e.preventDefault(); setOpen(false); setTouchOpen(true); } pointerType.current = ""; },
+        "aria-haspopup": canHover ? undefined : "dialog",
+      }),
+    })}
   </PreviewTooltip>
   {profile && <TouchPreview open={touchOpen} onClose={() => setTouchOpen(false)} aria-labelledby={titleId} maxWidth="xs" fullWidth>
     <DialogTitle id={titleId}>{label} preview<IconButton aria-label="Close preview" onClick={() => setTouchOpen(false)} autoFocus><CloseRoundedIcon /></IconButton></DialogTitle>
@@ -113,11 +122,11 @@ const ResumeCard = styled(Preview)`
   footer { margin: 0; padding: 8px 2px 0; border: 0; color: var(--font-light-color); }
 `;
 const PreviewTooltip = styled(({ className, ...props }: TooltipProps) => <Tooltip {...props} classes={{ popper: className }} />)`
-  z-index: 10; pointer-events: none; && .MuiTooltip-tooltip { max-width: none; margin: 0; padding: 8px; border: none; border-radius: 0; background: transparent; box-shadow: none; pointer-events: none; }
+  z-index: 10; && .MuiTooltip-tooltip { max-width: none; margin: 0; padding: 8px; border: none; border-radius: 0; background: transparent; box-shadow: none; }
 `;
 const TouchPreview = styled(Dialog)`
   .MuiDialog-paper { margin: 16px; width: calc(100% - 32px); max-height: calc(100dvh - 32px); background: var(--background-dark-color); color: var(--white-color); border-radius: 20px; }
   .MuiDialogTitle-root { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; }
-  .MuiIconButton-root { color: inherit; } .MuiDialogContent-root { padding: 8px 16px 20px; overscroll-behavior: contain; }
+  .MuiIconButton-root { color: inherit; min-width: 44px; min-height: 44px; } .MuiDialogContent-root { padding: 8px 16px 20px; overscroll-behavior: contain; }
   .native-preview { width: 100%; box-shadow: none; } .open-profile { display: block; margin-top: 18px; padding: 12px; text-align: center; border-radius: 10px; background: var(--primary-color); color: var(--background-dark-color); font-weight: 700; }
 `;

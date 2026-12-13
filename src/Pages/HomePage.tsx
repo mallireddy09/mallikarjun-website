@@ -9,6 +9,7 @@ import ProfileLinkPreview from "../Components/ProfileLinkPreview";
 import { gradientText } from "../styles/shared";
 import CompanyImpactPreview from "../Components/CompanyImpactPreview";
 import LiveDataPipeline from "../Components/LiveDataPipeline";
+import useReducedMotion from "../hooks/useReducedMotion";
 import { DRAWER_MEDIA } from "../styles/media";
 
 const SOCIAL_LINKS = [
@@ -18,14 +19,13 @@ const SOCIAL_LINKS = [
 ];
 
 export default function HomePage() {
-  const [reducedMotion, setReducedMotion] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const reducedMotion = useReducedMotion();
   const [hasScrolled, setHasScrolled] = useState(() => window.scrollY > 24);
   useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReducedMotion(preference.matches), updateScroll = () => setHasScrolled(window.scrollY > 24);
-    update(); updateScroll();
-    preference.addEventListener("change", update); window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => { preference.removeEventListener("change", update); window.removeEventListener("scroll", updateScroll); };
+    const updateScroll = () => setHasScrolled(window.scrollY > 24);
+    updateScroll();
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    return () => window.removeEventListener("scroll", updateScroll);
   }, []);
 
   return <HomePageStyled>
@@ -33,9 +33,10 @@ export default function HomePage() {
       <div className="hero-main">
         <div className="hero-intro">
           <h1><span className="greeting">Hi, I'm</span> <span className="myname gradient-text">{PROFILE.name}</span></h1>
-          <h5 aria-label="Data Engineer, AI/ML Engineer, and Cloud Platform Engineer">
+          <div className="hero-roles">
+            <span className="visually-hidden">{HERO_ROLES.join(", ")}</span>
             <span aria-hidden="true">{reducedMotion ? <span className="typing">{HERO_ROLES[0]}</span> : <Typed strings={HERO_ROLES} typeSpeed={80} backSpeed={40} loop className="typing" />}</span>
-          </h5>
+          </div>
           <p>{HERO_SUMMARY}</p>
           <div className="social">
             <div className="hero-actions"><PrimaryButton title="Resume" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume" }} /></div>
@@ -50,7 +51,7 @@ export default function HomePage() {
         </div>
         <LiveDataPipeline />
       </div>
-      <div className="impact-bar" aria-label="Engineering impact at">
+      <div className="impact-bar" role="group" aria-label="Engineering impact at">
         <span className="impact-label">ENGINEERING IMPACT AT:</span>
         <ul>{PAST_IMPACT.map(company => <li key={company.name}><CompanyImpactPreview company={company} /></li>)}</ul>
       </div>
@@ -69,12 +70,13 @@ const HomePageStyled = styled.header`
   .typing { font-weight: 300; color: var(--primary-color); } .gradient-text { ${gradientText} }
   .typography { position: relative; min-width: 0; max-width: 100%; margin: 0; line-height: 1.5; z-index: 1;
     h1 { font-size: clamp(2.1rem, 3.7vw, 3.6rem); margin-bottom: 1rem; .greeting { display: block; font-size: 0.55em; font-weight: 500; color: var(--white-color); margin-bottom: 0.4rem; } }
-    h5 { margin-bottom: 1rem; } p { max-width: min(100%, 470px); color: var(--font-light-color); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
+    .hero-roles { font-size: clamp(1.15rem, 2.5vw, 1.5rem); color: var(--white-color); font-weight: 600; margin-bottom: 1rem; }
+    p { max-width: min(100%, 470px); color: var(--font-light-color); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
     .social { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.5rem;
       .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; } a { display: inline-flex; align-items: center; }
       .icons { display: flex; align-items: center; gap: 0.5rem;
         .icon { border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; -webkit-tap-highlight-color: transparent;
-          &:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); } svg { margin: 0; font-size: 1.25rem; }
+          &:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); }
         }
       }
       @media screen and (max-width: 480px) { gap: 0.65rem; }
@@ -93,7 +95,6 @@ const HomePageStyled = styled.header`
   @media(min-width: 701px) { .hero-content { padding-left: clamp(20px, 3vw, 48px); padding-right: clamp(20px, 3vw, 48px); } }
   .scroll-indicator { opacity: 1; transition: opacity .2s ease; pointer-events: none; &.is-hidden { opacity: 0; } position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: bounce 2s ease-in-out infinite;
     .mouse { width: 26px; height: 40px; border: 2px solid var(--border-color); border-radius: 13px; position: relative; .wheel { width: 4px; height: 8px; background: var(--primary-color); border-radius: 2px; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); animation: scroll-wheel 2s ease-in-out infinite; } }
-    @media screen and (max-width: 768px) { display: none; }
   }
   @media ${DRAWER_MEDIA} { height: auto; min-height: 0; .scroll-indicator { display: none; } }
   @media (prefers-reduced-motion: reduce) { .scroll-indicator, .scroll-indicator .mouse .wheel { animation: none; } }

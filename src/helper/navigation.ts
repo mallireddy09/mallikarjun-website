@@ -6,7 +6,7 @@ function alignSection(sectionId: SectionId, behavior: ScrollBehavior) {
   const element = document.getElementById(sectionId);
   if (!element) return false;
 
-  const reducedMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const reducedMotion = element.closest("[data-reduced-motion]") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
   element.scrollIntoView({ behavior: reducedMotion ? "instant" : behavior, block: "start" });
   return true;
 }

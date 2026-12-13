@@ -8,6 +8,7 @@ test("every pipeline stage opens its own definition and example", async () => {
     fireEvent.click(screen.getByRole("button", { name: stage.title }));
     const dialog = screen.getByRole("dialog", { name: stage.title });
     expect(dialog).toHaveTextContent(stage.definition);
+    expect(screen.getByRole("region", { name: `${stage.title} example details` })).toHaveAttribute("tabindex", "0");
     expect(dialog.querySelector("[data-example-kind]")).toHaveAttribute("data-example-kind", stage.example.kind);
     expect(dialog.querySelector("[data-example-kind]")).not.toBeEmptyDOMElement();
     fireEvent.click(screen.getByRole("button", { name: "Close example" }));

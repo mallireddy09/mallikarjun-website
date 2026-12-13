@@ -92,11 +92,11 @@ export default function CompanyImpactPreview({ company }: { company: { name: str
   if (!scene) return <span className="impact-company"><CompanyLogo src={company.logo} eager />{company.name}</span>;
   return <ClickAwayListener onClickAway={() => setOpen(false)}><span className="company-preview-trigger"><PreviewTooltip
     open={open} describeChild disableTouchListener disableHoverListener={!canHover} enterDelay={180} leaveDelay={150} placement="top"
-    onOpen={event => { if (window.matchMedia(HOVER_PREVIEW_QUERY).matches || (event.type === "focus" && event.currentTarget.matches(":focus-visible"))) setOpen(true); }}
+    onOpen={event => { if (canHover || event.type === "focus") setOpen(true); }}
     onClose={event => { setOpen(false); if (event.type === "keydown") event.stopPropagation(); }}
     slotProps={{ popper: { popperOptions: { strategy: "fixed" }, modifiers: [{ name: "preventOverflow", options: { altAxis: true, tether: false, padding: 16 } }] } }}
     title={<div className="company-preview" data-company={name}><div className="company-preview-brand"><CompanyLogo src={company.logo} eager /><strong>{company.name}</strong></div><CompanyScene name={name}/></div>}>
-    <CompanyButton type="button" className="impact-company" aria-label={`Preview ${company.name}`} aria-expanded={open} onClick={() => setOpen(c => window.matchMedia(HOVER_PREVIEW_QUERY).matches ? true : !c)}>
+    <CompanyButton type="button" className="impact-company" aria-label={`Preview ${company.name}`} aria-expanded={open} onClick={() => setOpen(c => canHover || !c)}>
       <CompanyLogo src={company.logo} eager />{company.name}
     </CompanyButton>
   </PreviewTooltip></span></ClickAwayListener>;

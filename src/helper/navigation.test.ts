@@ -17,6 +17,15 @@ test("reduced motion overrides smooth scrolling without changing navigation", ()
   expect(window.location.hash).toBe("#contact");
 });
 
+test("the site's motion setting stops smooth alignment even when the OS allows motion", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  document.body.innerHTML = '<div data-reduced-motion><section id="about"></section></div>';
+  const target = document.getElementById("about")!;
+  target.scrollIntoView = vi.fn();
+  expect(scrollToSection("about", { updateHash: false })).toBe(true);
+  expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
+});
+
 test("section navigation keeps the repository path and query string", () => {
   const state = { idx: 2, key: "current", usr: { source: "resume" } };
   window.history.replaceState(state, "", "/mallireddy09/?ref=shared#home");

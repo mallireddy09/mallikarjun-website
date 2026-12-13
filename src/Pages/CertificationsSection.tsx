@@ -92,6 +92,7 @@ const CertificationsStyled = styled(MainLayout)`
     p { font-size: .9rem; line-height: 1.4; }
   }
   .certificate-issuer { color: var(--primary-color); margin-top: .15rem; }
+  .light-theme & .certificate-issuer { color: var(--accent-on-surface); }
   .certificate-issued { color: var(--font-light-color); }
   .certificate-actions {
     display: flex;
@@ -105,7 +106,7 @@ const CertificationsStyled = styled(MainLayout)`
       min-height: 2rem;
       font-size: .875rem;
       color: var(--white-color);
-      &:hover, &:focus-visible { color: var(--primary-color); }
+      &:hover, &:focus-visible { color: var(--accent-on-surface); }
     }
   }
   @media (max-width: 740px) { ul { grid-template-columns: minmax(0, 1fr); } }

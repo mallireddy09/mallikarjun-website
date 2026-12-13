@@ -87,6 +87,23 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
+test("an unavailable canvas context leaves no animation or timers", () => {
+  vi.mocked(HTMLCanvasElement.prototype.getContext).mockReturnValue(null);
+  cleanup = initSkillSphere();
+  expect(frames.size).toBe(0);
+  expect(vi.getTimerCount()).toBe(0);
+  expect(motion.addEventListener).not.toHaveBeenCalled();
+});
+
+test("each path keeps its own fill or inherits the logo group color", () => {
+  document.getElementById("svg-container")!.innerHTML =
+    '<svg><g fill="#123"><path d="M0 0"/><path fill="#456" d="M1 1"/></g></svg>';
+  const fills: string[] = [];
+  context.fill.mockImplementation(() => fills.push(String(context.fillStyle)));
+  cleanup = initSkillSphere();
+  expect(fills).toEqual(["#123", "#456"]);
+});
+
 test.each([[300, 150], [500, 350], [400, 250], [400, 450]])(
   "slowdown at (%s, %s) finishes without leaving timers", (x, y) => {
     cleanup = initSkillSphere();
@@ -136,6 +153,15 @@ test("an initially off-screen sphere does not start an animation loop", () => {
   expect(frames.size).toBe(0);
   intersect(true);
   expect(frames.size).toBe(1);
+});
+
+test("the site motion switch keeps a static sphere even if the OS permits motion", () => {
+  cleanup = initSkillSphere(true);
+  expect(context.fill).toHaveBeenCalled();
+  expect(frames.size).toBe(0);
+  move(200, 200);
+  intersect(true);
+  expect(frames.size).toBe(0);
 });
 
 test("reduced motion draws a static sphere and responds to preference changes", () => {

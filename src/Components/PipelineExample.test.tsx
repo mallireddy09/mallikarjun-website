@@ -16,6 +16,6 @@ test("AI and ML show generation and prediction as distinct examples", () => {
   expect(screen.getByRole("region", { name: "AI assistant example" })).toHaveTextContent("Customers like the battery life but want faster charging.");
   const prediction = screen.getByRole("region", { name: "Machine learning prediction example" });
   expect(prediction).toHaveTextContent("Past deliveries → trained model");
-  expect(prediction).toHaveTextContent("120 km distance");
+  expect(screen.getByRole("group", { name: "Model inputs" })).toHaveTextContent("120 km distance");
   expect(prediction).toHaveTextContent("Estimated delivery: 2 days");
 });

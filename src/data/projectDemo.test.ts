@@ -1,4 +1,4 @@
-import { FLIGHT_PEAK_ALTITUDE, flightFrame, MONEY_FRAMES, PHONE_SCREEN_DURATION, moneyFrame } from "./projectDemo";
+import { FLIGHT_PEAK_ALTITUDE, flightFrame, MONEY_FRAMES, PHONE_SCREEN_DURATION, moneyFrame, phoneDemoTab } from "./projectDemo";
 
 test("vertical speed follows the derivative of the displayed rocket altitude curve", () => {
   for (const time of [2100, 3000, 4200, 5400, 7900, 9500, 12000, 13500]) {
@@ -22,10 +22,21 @@ test("rocket position and telemetry share launch, apex, touchdown and replay bou
 });
 
 
+test("finance tabs wrap at exact screen boundaries, including negative and invalid times", () => {
+  for (const index of [0, 1, 2, 3, 2 ** 31]) {
+    const time = index * PHONE_SCREEN_DURATION;
+    const tab = index % MONEY_FRAMES.length;
+    expect(phoneDemoTab(time)).toBe(tab);
+    expect(phoneDemoTab(time - 1)).toBe((tab + MONEY_FRAMES.length - 1) % MONEY_FRAMES.length);
+  }
+  for (const time of [Infinity, -Infinity, NaN]) expect(phoneDemoTab(time)).toBe(0);
+});
+
 test("every finance tab reconciles to the same ledger and balance", () => {
   for (let index = 0; index < MONEY_FRAMES.length; index++) {
     const start = index * PHONE_SCREEN_DURATION;
     const frame = moneyFrame(start);
+    expect(frame.pie.map(slice => slice.name)).toEqual(frame.screens[index].map(row => row.name));
     expect(frame.balance).toBe(frame.spent);
     expect(frame.saved).toBe(frame.income - frame.spent);
     expect(frame.expenses.reduce((sum, value) => sum + value, 0)).toBe(frame.spent);

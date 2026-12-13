@@ -34,6 +34,10 @@ function RouteSectionAlignment() {
     }
 
     const isLegacyRoute = location.pathname !== "/";
+    if (!isLegacyRoute && !location.hash && navigationType === "PUSH") {
+      window.scrollTo(0, 0);
+      return;
+    }
     const rawId = location.hash.slice(1) || (isLegacyRoute ? pathToSectionId(location.pathname) : "");
     const id = resolveSectionId(rawId);
     if (!id) return;
@@ -87,13 +91,14 @@ const AboutStyled = styled.section`
   min-height: 100%; height: 100%; display: flex; flex-direction: column; > div { flex: 1; }
   .about-grid { margin-top: 1.5rem; display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: start; gap: 2rem; }
   .about-narrative { min-width: 0; h3 { font-size: clamp(1.3rem, 2.2vw, 1.75rem); line-height: 1.4; color: var(--white-color); } p { margin-top: 1.25rem; text-align: left; line-height: 1.8; color: var(--font-light-color); font-size: 0.95rem; } }
-  .highlights-card { ${liquidGlassSurface} ${liquidGlassSelected} position: relative; padding: clamp(1.25rem, 2vw, 1.75rem); border-radius: 24px; min-width: 0;
+  .highlights-card { ${liquidGlassSurface} ${liquidGlassSelected} position: relative; padding: clamp(1.25rem, 2vw, 1.75rem); border-radius: 24px; min-width: 0; overflow-wrap: anywhere;
+    .dark-theme & { --font-light-color: #b3bdd7; }
     h3 { font-size: clamp(1.2rem, 1.8vw, 1.5rem); line-height: 1.35; color: var(--white-color); letter-spacing: -.02em; }
     .principles-intro { margin-top: .6rem; color: var(--font-light-color); font-size: .85rem; line-height: 1.6; }
     .principles-list { display: grid; gap: 0; margin: 1.5rem 0 0; padding: 0; list-style: none; }
     li { padding: 1.1rem 0; border-top: 1px solid rgba(var(--primary-color-rgb), .2); min-width: 0; &:last-child { padding-bottom: 0; } }
     h4 { font-size: .72rem; font-weight: 700; line-height: 1.65; letter-spacing: .055em; text-transform: uppercase; color: var(--white-color); }
-    .principle-number { color: var(--primary-color); white-space: nowrap; } li p { margin-top: .5rem; color: var(--font-light-color); font-size: .88rem; line-height: 1.7; }
+    .principle-number { color: var(--accent-on-surface); white-space: nowrap; } li p { margin-top: .5rem; color: var(--font-light-color); font-size: .88rem; line-height: 1.7; }
   }
   @media screen and (max-width: 900px) { .about-grid { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; } }
   @media screen and (max-width: 480px) { .highlights-card { padding: 1.25rem; } }

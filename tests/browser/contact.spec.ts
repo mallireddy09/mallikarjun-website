@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { prepareClipboard } from "./clipboard";
 
 test("contact matches the dark portfolio surface while keeping its light theme", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -19,8 +20,8 @@ test("contact matches the dark portfolio surface while keeping its light theme",
   await expect(heading).toHaveCSS("color", "rgb(9, 13, 21)");
 });
 
-test("copy confirmation expires after ten seconds and hello animation respects reduced motion", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("copy confirmation expires after ten seconds and hello animation respects reduced motion", async ({ page, context, browserName }) => {
+  await prepareClipboard(context, browserName);
   await page.clock.install();
   await page.goto("./");
   const hello = page.getByRole("link", { name: "Say hello", exact: true });

@@ -5,20 +5,22 @@ export const MONEY_FRAMES = [
 ];
 export const PHONE_DEMO_TABS = ["Friends", "Groups", "Activity"] as const;
 export const PHONE_SCREEN_DURATION = 4200;
-const INV_SCREEN_DURATION = 1 / PHONE_SCREEN_DURATION;
 const TAB_COUNT = PHONE_DEMO_TABS.length;
 
+function wrapTab(index: number) {
+  return ((index % TAB_COUNT) + TAB_COUNT) % TAB_COUNT;
+}
+
 export function phoneDemoTab(time: number) {
-  if (time >= 0 && time < 9007199254) return ((time * INV_SCREEN_DURATION) | 0) % TAB_COUNT;
   if (!Number.isFinite(time)) return 0;
-  return ((Math.floor(time * INV_SCREEN_DURATION) % TAB_COUNT) + TAB_COUNT) % TAB_COUNT;
+  return wrapTab(Math.floor(time / PHONE_SCREEN_DURATION));
 }
 
 export const EXPENSE_CATEGORIES = [
-  { name: "Rent", color: "#397ef6", depth: "#2053ad" },
-  { name: "Food", color: "#9d7bf4", depth: "#6241ae" },
-  { name: "Travel", color: "#ffba5a", depth: "#bd731e" },
-  { name: "Other", color: "#32beb3", depth: "#17877f" },
+  { color: "#397ef6", depth: "#2053ad" },
+  { color: "#9d7bf4", depth: "#6241ae" },
+  { color: "#ffba5a", depth: "#bd731e" },
+  { color: "#32beb3", depth: "#17877f" },
 ];
 
 const EXPENSE_RECORDS = [
@@ -51,7 +53,7 @@ export function buildMoneyFrame(income: number, expenses: readonly number[], tab
   const groups = grouped.map(g => ({ name: g.name, detail: `${g.contributors.length} contributor${g.contributors.length === 1 ? "" : "s"}`, amount: g.amount }));
   const activity = grouped.map(g => ({ name: g.activity, detail: g.contributors.join(" + "), amount: g.amount }));
   const screens = [friends, groups, activity];
-  const selectedRows = screens[((tab % TAB_COUNT) + TAB_COUNT) % TAB_COUNT];
+  const selectedRows = screens[wrapTab(tab)];
   const percentages = largestRemainderPercentages(selectedRows.map(r => r.amount));
   const pie = selectedRows.map((row, i) => ({ ...EXPENSE_CATEGORIES[i], name: row.name, amount: row.amount, percentage: percentages[i] }));
   return { balance, income, spent, expenses: [...expenses], percentages, saved, screens, pie };

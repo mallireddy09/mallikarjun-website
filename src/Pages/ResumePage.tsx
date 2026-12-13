@@ -52,7 +52,7 @@ const ResumeSiteStyled = styled.div`
     .light-theme & { background: rgba(248, 250, 253, 0.92); }
   }
   .topbar-left, .topbar-right { display: flex; align-items: center; gap: 14px; }
-  .resume-topbar a span { color: inherit; }
+  .resume-topbar a span { color: inherit; overflow-wrap: anywhere; }
   .back-link {
     display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 50px;
     border: 1px solid var(--border-color); color: var(--white-color); font-size: 0.9rem; font-weight: 600;
@@ -69,7 +69,7 @@ const ResumeSiteStyled = styled.div`
     svg { font-size: 1.2rem; }
     &:hover { border-color: #fff; transform: translateY(-2px); }
   }
-  .back-link, .download-resume-btn { min-height: 44px; white-space: nowrap; }
+  .back-link, .download-resume-btn { min-width: 44px; min-height: 44px; }
   @media (max-width: 520px) {
     .resume-topbar { gap: 8px; }
     .back-link, .download-resume-btn { padding-inline: 10px; }

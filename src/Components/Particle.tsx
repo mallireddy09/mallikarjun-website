@@ -1,12 +1,26 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { loadBasic } from "@tsparticles/basic";
+import type { Engine } from "@tsparticles/engine";
+import { loadExternalRepulseInteraction } from "@tsparticles/interaction-external-repulse";
+import { loadParticlesLinksInteraction } from "@tsparticles/interaction-particles-links";
+import { loadEasingQuadPlugin } from "@tsparticles/plugin-easing-quad";
+import { loadInteractivityPlugin } from "@tsparticles/plugin-interactivity";
 import Particles, { ParticlesProvider, type IParticlesProps } from "@tsparticles/react";
-import { loadSlim } from "@tsparticles/slim";
+import useReducedMotion from "../hooks/useReducedMotion";
 import type { Theme, ThemeProps } from "../types/portfolio";
 
-function getParticleOptions(theme: Theme, prefersReduced: boolean): NonNullable<IParticlesProps["options"]> {
+function initParticles(engine: Engine) {
+  // The two interactions depend on the interactivity plugin being registered first.
+  return engine.pluginManager.register(
+    loadBasic, loadEasingQuadPlugin, loadInteractivityPlugin,
+    loadExternalRepulseInteraction, loadParticlesLinksInteraction,
+  );
+}
+
+function getParticleOptions(theme: Theme, prefersReduced: boolean, isMobile: boolean): NonNullable<IParticlesProps["options"]> {
   const isLight = theme === "light-theme";
   const color = isLight ? "#2770b5" : "#accbff";
-  const isMobile = window.matchMedia("(max-width: 768px)").matches;
   return {
     fullScreen: { enable: false },
     fpsLimit: isMobile ? 30 : 45,
@@ -30,13 +44,8 @@ function getParticleOptions(theme: Theme, prefersReduced: boolean): NonNullable<
 }
 
 export default function Particle({ theme }: ThemeProps) {
-  const [prefersReduced, setPrefersReduced] = useState(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  useEffect(() => {
-    const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setPrefersReduced(preference.matches);
-    preference.addEventListener("change", update);
-    return () => preference.removeEventListener("change", update);
-  }, []);
-  const options = useMemo(() => getParticleOptions(theme, prefersReduced), [theme, prefersReduced]);
-  return <ParticlesProvider init={loadSlim}><Particles id="tsparticles" options={options} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></ParticlesProvider>;
+  const prefersReduced = useReducedMotion();
+  const mobile = useMediaQuery("(max-width: 768px)");
+  const options = useMemo(() => getParticleOptions(theme, prefersReduced, mobile), [theme, prefersReduced, mobile]);
+  return <ParticlesProvider init={initParticles}><Particles id="tsparticles" options={options} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} /></ParticlesProvider>;
 }

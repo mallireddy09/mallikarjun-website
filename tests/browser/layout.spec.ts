@@ -1,12 +1,18 @@
 import { expect, test } from "@playwright/test";
+import { prepareClipboard } from "./clipboard";
 
 const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "contact"];
+const themeWidths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
+const breakpointWidths = [400, 401, 480, 481, 650, 651, 800, 801, 900, 1200, 1201];
 
-for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900, 1024, 1200, 1201, 1440, 1920]) {
-  test(`section order and layout at ${width}px`, async ({ page }, testInfo) => {
+for (const width of [...themeWidths, ...breakpointWidths]) {
+  const themes = themeWidths.includes(width) ? ["dark", "light"] : ["dark"];
+  for (const theme of themes) test(`section order and layout at ${width}px in ${theme} mode`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./");
+    if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
+    await expect(page.locator("html")).toHaveClass(`${theme}-theme`);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".portfolio-section")).toHaveCount(sections.length);
     expect(await page.locator(".portfolio-section").evaluateAll(nodes => nodes.map(node => node.id))).toEqual(sections);
@@ -20,7 +26,7 @@ for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900,
         const rect = element.getBoundingClientRect();
         return { id: element.id, top: rect.top + scrollY, bottom: rect.bottom + scrollY, width: rect.width };
       });
-      const overflow = [...document.querySelectorAll<HTMLElement>("main h1, main h2, main h3, main p, main button, main summary, main .grid-item, main .gallery-item, main .stage-tabs, main .contact-banner")].filter(element => {
+      const overflow = [...document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, h4, p, button, summary, .grid-item, .gallery-item, .stage-tabs, .contact-banner, .timeline-meta, .timeline-name)")].filter(element => {
         if (!element.checkVisibility() || element.closest('[aria-hidden="true"]') || element.classList.contains("copy-status")) return false;
         const rect = element.getBoundingClientRect();
         // Section titles intentionally draw a decorative underline wider than the text.
@@ -45,7 +51,7 @@ for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900,
       return { sections, overflow, overlappingLabels, clippedDiagramLabels, documentWidth: document.documentElement.scrollWidth, viewportWidth: innerWidth };
     });
     await testInfo.attach("layout-measurements", { body: JSON.stringify(geometry, null, 2), contentType: "application/json" });
-    await page.screenshot({ path: testInfo.outputPath(`layout-${width}.png`), fullPage: true, animations: "disabled", scale: "css" });
+    await page.screenshot({ path: testInfo.outputPath(`layout-${theme}-${width}.png`), fullPage: true, animations: "disabled", scale: "css" });
     expect.soft(geometry.documentWidth).toBeLessThanOrEqual(width);
     expect.soft(geometry.overflow).toEqual([]);
     expect.soft(geometry.overlappingLabels).toEqual([]);
@@ -56,6 +62,65 @@ for (const width of [320, 390, 400, 401, 480, 481, 650, 651, 768, 800, 801, 900,
     }
   });
 }
+
+test("double-size text leaves headings and experience dates readable on narrow screens", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await expect(page.locator("#experience .timeline-heading")).toHaveCount(6);
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = "200%";
+    await document.fonts.ready;
+  });
+  for (const width of [320, 375, 390, 430]) {
+    await page.setViewportSize({ width, height: 640 });
+    const issues = await page.evaluate(() => {
+      const clipped = [...document.querySelectorAll<HTMLElement>("h1, #certifications h2, .highlights-card :is(h4, p), #experience :is(h3, h4, p, button)")].some(el =>
+        el.checkVisibility() && (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1));
+      const overlap = [...document.querySelectorAll("#experience .timeline-heading")].some(row => {
+        const name = row.querySelector(".timeline-name")!.getBoundingClientRect();
+        const date = row.querySelector(".timeline-meta")!.getBoundingClientRect();
+        return !name.width || (name.right > date.left && name.bottom > date.top && date.bottom > name.top);
+      });
+      return { clipped, overlap };
+    });
+    expect(issues, `${width}px`).toEqual({ clipped: false, overlap: false });
+  }
+});
+
+test("enlarged desktop text keeps Skills selected and the stage labels clear of arrows", async ({ page, isMobile }) => {
+  test.skip(isMobile, "Requires the docked desktop sidebar");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 1201, height: 900 });
+  await page.goto("./");
+  await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
+  const skills = page.locator('#site-sidebar a[href="#skills"]');
+  await skills.click();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect(skills).toHaveAttribute("aria-current", "location");
+  for (const width of [1201, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    const clipped = await page.locator(".stage-name").evaluateAll(labels =>
+      labels.filter(label => label.scrollWidth > label.clientWidth + 1).map(label => label.textContent));
+    expect(clipped, `${width}px`).toEqual([]);
+  }
+});
+
+test("the resume toolbar fits a narrow screen with double-size text", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto("./resume/");
+  await expect(page.getByRole("link", { name: "Download Resume" })).toBeVisible();
+  await page.evaluate(async () => {
+    document.documentElement.style.fontSize = "200%";
+    await document.fonts.ready;
+  });
+  // This header sits inside main, so it isn't the document's banner landmark.
+  const toolbar = page.locator(".resume-topbar");
+  await expect(toolbar.getByRole("link")).toHaveCount(2);
+  for (const link of await toolbar.getByRole("link").all()) {
+    await expect(link).toBeInViewport({ ratio: 1 });
+    expect(await link.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+});
 
 test("all navigation links, drawer keyboard behavior, and theme switching", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -124,8 +189,8 @@ test("short portrait and landscape screens keep lower menu links reachable", asy
   }
 });
 
-test("project filters, pipeline keyboard tabs, skill expansion, and copy email", async ({ page, context }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+test("project filters, pipeline keyboard tabs, skill expansion, and copy email", async ({ page, context, browserName }) => {
+  await prepareClipboard(context, browserName);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   const filters = page.locator("#projects button[aria-pressed]");
@@ -160,8 +225,8 @@ test("project filters, pipeline keyboard tabs, skill expansion, and copy email",
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(address?.slice(7));
 });
 
-test("layout survives desktop-to-phone resize and back", async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name !== "desktop");
+test("layout survives desktop-to-phone resize and back", async ({ page, isMobile }) => {
+  test.skip(isMobile);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./");
   await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");

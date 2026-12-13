@@ -8,6 +8,7 @@ import { PROFILE } from "../data/profile";
 export default function ContactPage() {
   const [copiedAt, setCopiedAt] = useState<number | null>(null);
   const copied = copiedAt !== null;
+  const copyLabel = copied ? "Email copied" : "Copy email";
   const [copyError, setCopyError] = useState(false);
   const latestAttempt = useRef(0);
   useEffect(() => () => { latestAttempt.current++; }, []);
@@ -41,12 +42,12 @@ export default function ContactPage() {
             <p>Have a data challenge, an idea,<br />or a good question? Let’s talk.</p>
             <div className="contact-actions">
               <a className="say-hello" href={`mailto:${PROFILE.email}`}>Say hello <span aria-hidden="true">→</span></a>
-              <button type="button" className={`copy-email${copied ? " is-copied" : ""}`} onClick={copyEmail} aria-label={copied ? "Email copied" : "Copy email"} title={copied ? "Email copied" : "Copy email"}>
+              <button type="button" className={`copy-email${copied ? " is-copied" : ""}`} onClick={copyEmail} aria-label={copyLabel} title={copyLabel}>
                 {copied ? <DoneRoundedIcon aria-hidden="true" /> : <ContentCopyOutlinedIcon aria-hidden="true" />}
               </button>
             </div>
           </div>
-          <p className={`copy-status${copyError ? " has-error" : ""}`} role="status">{copyError ? `You can email me at ${PROFILE.email}` : copied ? "Email address copied to clipboard." : ""}</p>
+          <p className={`copy-status${copyError ? "" : " visually-hidden"}`} role="status">{copyError ? `You can email me at ${PROFILE.email}` : copied ? "Email address copied to clipboard." : ""}</p>
         </div>
       </ContactPageStyled>
     </MainLayout>
@@ -70,9 +71,7 @@ const ContactPageStyled = styled.section`
   .contact-banner :focus-visible { outline-color: #090d15; outline-offset: 5px; }
   .say-hello, .copy-email { transition: transform .2s; }
   .say-hello:hover, .copy-email:hover { transform: translateY(-3px); }
-  .copy-status { font-size: 14px; margin-top: 14px; overflow-wrap: anywhere; }
-  .copy-status:empty { display: none; }
-  .copy-status:not(.has-error) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .copy-status:not(.visually-hidden) { font-size: 14px; margin-top: 14px; overflow-wrap: anywhere; }
   .dark-theme & {
     .contact-banner {
       background: var(--background-dark-grey);

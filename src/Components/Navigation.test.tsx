@@ -9,6 +9,7 @@ import Navigation from "./Navigation";
 vi.mock("../Pages/HomePage", () => ({ default: () => null }));
 vi.mock("../Pages/ProjectsPage", () => ({ default: () => null }));
 vi.mock("../Pages/ContactPage", () => ({ default: () => null }));
+vi.mock("../helper/sphere", () => ({ initSkillSphere: () => () => {} }));
 
 const originalFonts = Object.getOwnPropertyDescriptor(document, "fonts");
 const originalScroll = HTMLElement.prototype.scrollIntoView;
@@ -16,7 +17,7 @@ const scroll = vi.fn();
 
 beforeEach(() => {
   vi.useFakeTimers();
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
   HTMLElement.prototype.scrollIntoView = scroll;
 });
 
@@ -47,6 +48,43 @@ function HistoryControls() {
     <button onClick={() => void navigate(1)}>Forward</button>
   </>;
 }
+
+test("the portrait reserves its space and offers a high-density image under the site base", () => {
+  const { container } = render(<MemoryRouter><Navigation /></MemoryRouter>);
+  const portrait = container.querySelector(".portrait-motion img");
+  expect(portrait).toHaveAttribute("width", "130");
+  expect(portrait).toHaveAttribute("height", "130");
+  expect(portrait).toHaveAttribute("src", `${import.meta.env.BASE_URL}images/3d/profile-mallikarjun-3d-small.webp`);
+  expect(portrait).toHaveAttribute("srcset", expect.stringContaining("profile-mallikarjun-3d.webp 2x"));
+});
+
+test("only the reacting navigation icon renders its extra SVG clips and mask", () => {
+  const { container } = render(<MemoryRouter><Navigation /></MemoryRouter>);
+  expect(container.querySelector(".nav-icon mask")).toBeNull();
+  for (const icon of container.querySelectorAll(".nav-icon")) {
+    expect(icon.querySelectorAll("clipPath")).toHaveLength(1);
+  }
+  const projects = screen.getByRole("link", { name: "Projects" });
+  fireEvent.click(projects);
+  expect(projects.querySelector("mask")).toBeInTheDocument();
+  expect(projects.querySelectorAll("clipPath")).toHaveLength(2);
+  const education = screen.getByRole("link", { name: "Education" });
+  fireEvent.click(education);
+  expect(container.querySelector(".nav-icon mask")).toBeNull();
+  expect(education.querySelectorAll("clipPath")).toHaveLength(3);
+  expect(projects.querySelectorAll("clipPath")).toHaveLength(1);
+  act(() => vi.advanceTimersByTime(950));
+  expect(education.querySelectorAll("clipPath")).toHaveLength(1);
+});
+
+test("reduced motion skips icon reactions and closes the drawer immediately", () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+  const close = vi.fn();
+  const { container } = render(<MemoryRouter><Navigation isOpen onClose={close} /></MemoryRouter>);
+  fireEvent.click(screen.getByRole("link", { name: "Projects" }));
+  expect(close).toHaveBeenCalledTimes(1);
+  expect(container.querySelector(".nav-icon.is-reacting, .nav-icon mask")).toBeNull();
+});
 
 test("an immediate sidebar jump supersedes pending legacy alignment but back and forward still align", async () => {
   let finishFonts!: () => void;
@@ -98,6 +136,15 @@ test("canonicalizing a legacy path does not realign the same target", async () =
   await alignRoute();
   expect(scroll).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", block: "start" });
   expect(scroll.mock.instances[0]).toBe(document.getElementById("certifications"));
+});
+
+test("section detection includes enlarged scroll offsets but not the next section", () => {
+  vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(4000);
+  render(<MemoryRouter><Navigation /><section id="home" /><section id="about" style={{ scrollMarginTop: 144 }} /><section id="skills" /></MemoryRouter>);
+  vi.spyOn(document.getElementById("about")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 144, 600, 400));
+  vi.spyOn(document.getElementById("skills")!, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 544, 600, 400));
+  act(() => { fireEvent.scroll(window); vi.advanceTimersToNextFrame(); });
+  expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "location");
 });
 
 test("a clamped Education jump stays selected until the reader scrolls again", () => {

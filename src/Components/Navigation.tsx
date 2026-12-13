@@ -1,50 +1,61 @@
-import type { SectionId } from "../data/sections";
 import React, { useState, useEffect, useRef, useId, type MouseEventHandler } from "react";
 import { useLocation } from "react-router-dom";
 import styled from "styled-components";
-import { SECTIONS } from "../data/sections";
+import { SECTIONS, type SectionId } from "../data/sections";
 import { useSectionNavigation } from "../helper/navigation";
 import { publicAsset } from "../helper/publicAsset";
+import useReducedMotion from "../hooks/useReducedMotion";
 
 const positions: Record<SectionId, [number, number]> = { home: [0, 0], about: [1, 0], experience: [2, 0], projects: [0, 1], skills: [1, 1], certifications: [2, 1], education: [0, 2], contact: [2, 2] };
 const panels: Partial<Record<SectionId, string>> = { home: "M58 67H75V97H58Z", experience: "M8 39H89V60L59 70H40L9 61Z", projects: "M38 19H72L84 33V85H38Z", certifications: "M55 47H92V98H55Z", education: "M50 15Q68 3 88 14L91 77Q69 72 50 91Z", contact: "M7 20H90L49 61Z" };
 
 function NavigationIcon({ id, reacting }: { id: SectionId; reacting: boolean }) {
-  const token = useId().replace(/:/g, ""), [column, row] = positions[id], panel = panels[id];
+  const token = useId().replace(/:/g, ""), [column, row] = positions[id];
+  const panel = reacting ? panels[id] : undefined;
   const image = <g clipPath={`url(#${token}-tile)`}>
     <image href={publicAsset("/images/3d/navigation-v3-3d.webp")} x={-column * 100} y={-row * 100} width="300" height="300" />
   </g>;
   return <IconStyled viewBox="0 0 100 100" width="48" height="48" aria-hidden="true" className={`nav-icon${reacting ? " is-reacting" : ""}`} data-icon={id}>
     <defs>
-      <clipPath id={`${token}-tile`}><rect width="100" height="100"/></clipPath><clipPath id={`${token}-book`}><path d="M13 18Q30 9 50 24Q70 9 88 18L92 83Q70 77 50 94Q30 78 9 84Z"/></clipPath>
-      <mask id={`${token}-body`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/>{panel && <path d={panel} fill="black"/>}</mask>
-      <clipPath id={`${token}-panel`}>{panel && <path d={panel}/>}</clipPath>
+      <clipPath id={`${token}-tile`}><rect width="100" height="100"/></clipPath>
+      {panel && <>
+        <clipPath id={`${token}-panel`}><path d={panel}/></clipPath>
+        {id === "education"
+          ? <clipPath id={`${token}-book`}><path d="M13 18Q30 9 50 24Q70 9 88 18L92 83Q70 77 50 94Q30 78 9 84Z"/></clipPath>
+          : <mask id={`${token}-body`} maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="white"/><path d={panel} fill="black"/></mask>}
+      </>}
     </defs>
     {reacting && <>{id === "home" && <path d={panel} fill="#102645"/>}{id === "experience" && <path d={panel} fill="#112548" stroke="#69a1db" strokeWidth="1"/>}{id === "projects" && <path d={panel} fill="#1966cb"/>}{id === "contact" && <path d="M7 20H90L49 64Z" fill="#0d3c8b"/>}</>}
-    <g className="icon-body" mask={reacting && id !== "education" && panel ? `url(#${token}-body)` : undefined}>{image}</g>
+    <g className="icon-body" mask={panel && id !== "education" ? `url(#${token}-body)` : undefined}>{image}</g>
     {reacting && id === "contact" && <g className="letter reaction-part"><rect x="24" y="32" width="51" height="37" rx="3" fill="#f2f7ff" stroke="#91b9e6"/><path d="M32 42h34m-34 8h34m-34 8h22" stroke="#4086ce" strokeWidth="3" strokeLinecap="round"/></g>}
-    {reacting && panel && <g clipPath={id === "education" ? `url(#${token}-book)` : undefined}><g className="moving-panel reaction-part"><g clipPath={`url(#${token}-panel)`}>{image}</g></g></g>}
+    {panel && <g clipPath={id === "education" ? `url(#${token}-book)` : undefined}><g className="moving-panel reaction-part"><g clipPath={`url(#${token}-panel)`}>{image}</g></g></g>}
     {reacting && id === "skills" && <g className="bulb-rays reaction-part" stroke="#b2e7ff" strokeWidth="3" strokeLinecap="round"><path d="M12 28 4 23m83 5 8-5M22 10l-3-8m59 8 3-8M8 47H1m90 0h8"/></g>}
     {reacting && id === "certifications" && <path className="award-spark reaction-part" d="m82 33 2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#c7eeff"/>}
   </IconStyled>;
 }
 
 function ProfilePortrait({ onClick, visible }: { onClick: MouseEventHandler<HTMLAnchorElement>; visible: boolean }) {
+  const reducedMotion = useReducedMotion();
   const clipId = `portrait-window-${useId().replace(/:/g, "")}`, [reaction, setReaction] = useState({ count: 0, playing: false });
   useEffect(() => { if (!reaction.playing) return; const t = setTimeout(() => setReaction(c => ({ ...c, playing: false })), 850); return () => clearTimeout(t); }, [reaction]);
-  const react = () => { if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) setReaction(c => ({ count: c.count + 1, playing: true })); };
+  const react = () => { if (!reducedMotion) setReaction(c => ({ count: c.count + 1, playing: true })); };
   return <PortraitStyled href="#home" aria-label="Mallikarjun Reddy home" $visible={visible} className={reaction.playing ? "portrait-link is-reacting" : "portrait-link"}
     onPointerEnter={e => { if (e.pointerType === "mouse") react(); }} onClick={e => { react(); onClick(e); }}>
     <span className="portrait-frame" aria-hidden="true" />
     <svg className="portrait-clip" width="0" height="0" aria-hidden="true"><defs><clipPath id={clipId} clipPathUnits="objectBoundingBox"><path d="M0 0H1V.6153846A.5 .3846154 0 0 1 0 .6153846Z"/></clipPath></defs></svg>
     <span className="portrait-window" style={{ clipPath: reaction.playing ? `url(#${clipId})` : "circle(50% at 50% 50%)" }}><span className="portrait-tilt"><span className="portrait-motion" key={reaction.count} onAnimationEnd={e => { if (e.animationName === "portrait-emerge") setReaction(c => ({ ...c, playing: false })); }}>
-      <img src={publicAsset("/images/3d/profile-mallikarjun-3d.png")} alt="Mallikarjun Reddy — 3D portrait" width="130" height="130" />
+      <img src={publicAsset("/images/3d/profile-mallikarjun-3d-small.webp")}
+        srcSet={`${publicAsset("/images/3d/profile-mallikarjun-3d.webp")} 2x`}
+        alt="Mallikarjun Reddy — 3D portrait" width="130" height="130" decoding="async" />
     </span></span></span>
   </PortraitStyled>;
 }
 
-export default function Navigation({ onClose, isOpen = true }: { onClose?: () => void; isOpen?: boolean }) {
+export default function Navigation({ onClose, isOpen = true, onMotionChange }: {
+  onClose?: () => void; isOpen?: boolean; onMotionChange?: (paused: boolean) => void;
+}) {
   const navigateToSection = useSectionNavigation();
+  const reducedMotion = useReducedMotion();
   const { hash } = useLocation();
   const [activeSection, setActiveSection] = useState<SectionId>("home");
   const [clickedTab, setClickedTab] = useState<{ id: SectionId | null; count: number }>({ id: null, count: 0 });
@@ -67,9 +78,14 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
       const elements = SECTIONS.map(({ id }) => { const el = document.getElementById(id); return el ? { id, element: el } : null; })
         .filter((entry): entry is { id: SectionId; element: HTMLElement } => entry !== null);
       if (!elements.length) return;
-      const marker = window.scrollY + Math.min(window.innerHeight * 0.2, 120);
+      const marker = Math.min(window.innerHeight * 0.2, 120);
       let current = elements[0].id;
-      for (const { id, element } of elements) { if (element.getBoundingClientRect().top + window.scrollY <= marker + 1) current = id; else break; }
+      for (const { id, element } of elements) {
+        const top = element.getBoundingClientRect().top;
+        // Text zoom can make the section's scroll margin larger than the usual marker.
+        if (top > marker + 1 && top > (parseFloat(getComputedStyle(element).scrollMarginTop) || 0) + 1) break;
+        current = id;
+      }
       if (distanceFromBottom <= 24) current = elements[elements.length - 1].id;
       setActiveSection(prev => (prev === current ? prev : current));
     };
@@ -81,7 +97,6 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
 
   const handleSectionClick = (id: SectionId) => (event: React.MouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     setClickedTab(c => ({ id: reducedMotion ? null : id, count: c.count + 1 }));
     if (navigateToSection(id, "instant")) {
       bottomSelection.current = window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 1
@@ -92,7 +107,7 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
     if (onClose) { if (reducedMotion) onClose(); else closeTimer.current = setTimeout(onClose, 780); }
   };
 
-  return <NavigationStyled>
+  return <NavigationStyled aria-label="Portfolio sections">
     <div className="avatar"><ProfilePortrait onClick={handleSectionClick("home")} visible={isOpen} /></div>
     <ul className="nav-items">
       {SECTIONS.map(item => <li className="nav-item" key={item.id}>
@@ -103,7 +118,13 @@ export default function Navigation({ onClose, isOpen = true }: { onClose?: () =>
         </a>
       </li>)}
     </ul>
-    <footer className="footer"><p><b>&copy; {new Date().getFullYear()} Mallikarjun Reddy</b></p></footer>
+    <footer className="footer">
+      {onMotionChange && <label>
+        <input type="checkbox" checked={reducedMotion} onChange={event => onMotionChange(event.target.checked)} />
+        Reduce motion
+      </label>}
+      <p><b>&copy; {new Date().getFullYear()} Mallikarjun Reddy</b></p>
+    </footer>
   </NavigationStyled>;
 }
 
@@ -150,11 +171,17 @@ const NavigationStyled = styled.nav`
   .nav-items { width: 100%; padding: 14px 12px; flex: 1; display: grid; align-content: start; gap: 6px; li { display: block; min-width: 0; } }
   .nav-items a { display: flex; align-items: center; min-height: 56px; padding: 8px 12px; position: relative; isolation: isolate; overflow: hidden; border: 1px solid transparent; border-radius: 16px; color: var(--font-light-color); font-size: 15px; font-weight: 600; letter-spacing: .01em; transition: background-color .2s, border-color .2s, box-shadow .2s, color .2s, transform .2s; -webkit-tap-highlight-color: transparent; &:hover { background-color: rgba(var(--primary-color-rgb), .07); color: var(--white-color); } &:active { transform: scale(.98); } }
   .nav-label { color: inherit; }
-  .nav-items a.active-class { color: var(--primary-color); background: linear-gradient(125deg, rgba(var(--primary-color-rgb), .32), rgba(var(--primary-color-rgb), .09)); border-color: rgba(var(--primary-color-rgb), .45); box-shadow: inset 0 1px 0 rgba(218, 242, 255, .35), inset 0 -1px 0 rgba(var(--primary-color-rgb), .12), 0 5px 16px rgba(var(--primary-color-rgb), .14); backdrop-filter: blur(12px); }
+  .nav-items a.active-class { color: var(--accent-on-surface); background: linear-gradient(125deg, rgba(var(--primary-color-rgb), .32), rgba(var(--primary-color-rgb), .09)); border-color: rgba(var(--primary-color-rgb), .45); box-shadow: inset 0 1px 0 rgba(218, 242, 255, .35), inset 0 -1px 0 rgba(var(--primary-color-rgb), .12), 0 5px 16px rgba(var(--primary-color-rgb), .14); backdrop-filter: blur(12px); }
   .nav-sheen { position: absolute; inset: -50% auto -50% 0; width: 35%; pointer-events: none; z-index: -1; opacity: 0; background: linear-gradient(90deg, transparent, rgba(219, 244, 255, .4), transparent); transform: translateX(-160%) skewX(-20deg); }
   .nav-items a.is-clicked .nav-sheen { animation: nav-liquid-sweep .7s ease-out 1; }
   @keyframes nav-liquid-sweep { 0% { transform: translateX(-160%) skewX(-20deg); opacity: 0; } 25% { opacity: 1; } 100% { transform: translateX(420%) skewX(-20deg); opacity: 0; } }
   .light-theme & .nav-items a.active-class { background: linear-gradient(125deg, rgba(235, 249, 255, .94), rgba(136, 191, 252, .38)); border-color: rgba(var(--primary-color-rgb), .3); box-shadow: inset 0 1px 0 #fff, 0 5px 16px rgba(var(--primary-color-rgb), .12); }
   @media(prefers-reduced-motion: reduce) { .nav-items a, .nav-icon { transition: none; } .nav-items a.is-clicked .nav-sheen { animation: none; } }
-  footer { border-top: 1px solid var(--border-color); width: 100%; p { padding: 1rem 0; font-size: 0.85rem; display: block; text-align: center; opacity: 0.7; } }
+  footer {
+    border-top: 1px solid var(--border-color); width: 100%; text-align: center; font-size: .85rem;
+    label { display: inline-flex; align-items: center; min-height: 44px; gap: .5rem; cursor: pointer; }
+    input { width: 1rem; height: 1rem; accent-color: var(--primary-color); }
+    p { padding: 1rem 0; }
+    label + p { padding-top: 0; }
+  }
 `;

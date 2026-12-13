@@ -25,10 +25,10 @@ export default function PipelineArtwork({ kind }: { kind: PipelineArtworkKind })
   const token = `pipeline-art-${useId().replace(/:/g, "")}`;
   const silver = `url(#${token}-silver)`, blue = `url(#${token}-blue)`;
   return <ArtworkStyled className="pipeline-artwork" data-artwork={kind} aria-hidden="true">
-    <defs>
+    {!(kind in images) && <defs>
       <linearGradient id={`${token}-silver`} x2=".8" y2="1"><stop stopColor="#f1faff"/><stop offset=".3" stopColor="#8aaec8"/><stop offset=".52" stopColor="#e5f4ff"/><stop offset="1" stopColor="#536e8c"/></linearGradient>
       <linearGradient id={`${token}-blue`} x2=".6" y2="1"><stop stopColor="#5ccbff"/><stop offset=".45" stopColor="#0875f0"/><stop offset="1" stopColor="#00368f"/></linearGradient>
-    </defs>
+    </defs>}
     {kind === "trusted" ? <g className="trusted-shield art-motion">
       <ellipse cx="51" cy="91" rx="28" ry="5" fill="#001d4d" opacity=".22"/>
       <path d="M52 9 86 22v29Q85 76 52 94 19 76 18 51V22Z" fill="#00316e" stroke="#588bb6" strokeWidth="2"/>
