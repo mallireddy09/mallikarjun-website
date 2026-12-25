@@ -198,7 +198,7 @@ const DocumentStyled = styled.section`
   margin: clamp(16px, 4vw, 36px) auto 0;
   > p { padding: 12px; text-align: center; }
   .resume-pages { display: grid; gap: 16px; }
-  figure { position: relative; min-width: 0; background: white; box-shadow: 0 8px 28px #0005; }
+  figure { position: relative; min-width: 0; background-color: var(--surface-thumb); box-shadow: var(--shadow-sheet); }
   canvas { display: block; width: 100%; height: auto; }
   .resume-page-text {
     position: absolute; width: 1px; height: 1px; overflow: hidden;
@@ -206,7 +206,8 @@ const DocumentStyled = styled.section`
   }
   .resume-pdf-link {
     position: absolute;
-    &:hover { background: rgba(var(--primary-color-rgb), .14); }
+    &:hover { background: rgba(var(--accent-rgb), .14); }
+    &:focus-visible { outline: 2px solid var(--focus-on-paper); outline-offset: 2px; }
   }
   @media print {
     width: 100%; margin: 0;

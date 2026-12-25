@@ -20,9 +20,9 @@ export default defineConfig({
           content: [
             "default-src 'self'",
             `script-src 'self' 'sha256-${hash}'`,
-            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-            "font-src 'self' https://fonts.gstatic.com",
-            "img-src 'self' data: https://leetcard.jacoblin.cool https://cf-courses-data.s3.us.cloud-object-storage.appdomain.cloud",
+            "style-src 'self' 'unsafe-inline'",
+            "font-src 'self'",
+            "img-src 'self' data:",
             "connect-src 'self'",
             "object-src 'none'",
             "base-uri 'self'",

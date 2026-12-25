@@ -29,7 +29,7 @@ for (const theme of ["dark", "light"]) {
           return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest(".pipeline-node") === element;
         })).toBe(true);
         await node.click();
-        await expect(page.locator(".MuiDialog-root").getByRole("dialog", { name: stage.name, exact: true })).toBeVisible();
+        await expect(page.locator("[data-modal-dialog]").getByRole("dialog", { name: stage.name, exact: true })).toBeVisible();
         await page.getByRole("button", { name: "Close example" }).click();
         await expect(page.getByRole("dialog")).toHaveCount(0);
       }
@@ -80,6 +80,14 @@ for (const theme of ["dark", "light"]) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("./");
     if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
+    const heroAlignment = await page.evaluate(() => {
+      const h1 = document.querySelector(".hero-intro h1")!.getBoundingClientRect();
+      const social = document.querySelector(".hero-intro .social")!.getBoundingClientRect();
+      const art = document.querySelector(".hero-art")!.getBoundingClientRect();
+      return { topDiff: Math.abs(art.top - h1.top), bottomDiff: Math.abs(art.bottom - social.bottom) };
+    });
+    expect(heroAlignment.topDiff).toBeLessThanOrEqual(2);
+    expect(heroAlignment.bottomDiff).toBeLessThanOrEqual(2);
     for (const stage of stages) {
       const node = page.locator(".hero-art").getByRole("button", { name: stage.name, exact: true });
       await node.hover();
@@ -89,15 +97,15 @@ for (const theme of ["dark", "light"]) {
       if (stage.name === "Analytics") await expect(preview.getByRole("img", { name: /Orders by day/ })).toBeVisible();
       if (stage.name === "Databases") await expect(preview.getByRole("table")).toBeVisible();
       await expect(node.locator(".node-visual")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, -5)");
-      await expect(page.locator(".MuiDialog-root")).toHaveCount(0);
+      await expect(page.locator("[data-modal-dialog]")).toHaveCount(0);
       const bounds = await preview.boundingBox();
       expect(bounds!.x).toBeGreaterThanOrEqual(0);
       expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       const diagram = (await page.locator(".hero-art").boundingBox())!;
       expect(bounds!.x + bounds!.width <= diagram.x || bounds!.x >= diagram.x + diagram.width).toBe(true);
       const icons = (await page.locator(".social").boundingBox())!;
-      const sidebar = (await page.locator("#site-sidebar").boundingBox())!;
-      expect(bounds!.x).toBeGreaterThanOrEqual(sidebar.x + sidebar.width);
+      const nav = (await page.locator("#site-nav").boundingBox())!;
+      expect(bounds!.y).toBeGreaterThanOrEqual(nav.y + nav.height);
       expect(bounds!.y + bounds!.height <= icons.y - 4 || bounds!.y >= icons.y + icons.height + 4).toBe(true);
       expect(await page.locator(".social a").evaluateAll(links => links.every(link => {
         const box = link.getBoundingClientRect();
@@ -110,7 +118,7 @@ for (const theme of ["dark", "light"]) {
     await expect(preview).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(preview).toBeHidden();
-    await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
+    await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "false");
     await page.mouse.move(0, 0);
     const events = page.locator(".hero-art").getByRole("button", { name: "Events", exact: true });
     await events.hover();
@@ -167,7 +175,7 @@ for (const theme of ["dark", "light"]) {
       const dialog = page.getByRole("dialog", { name, exact: true });
       await expect(dialog).toBeVisible();
       if (method === "escape") await page.keyboard.press("Escape");
-      else await page.locator(".MuiDialog-root .MuiDialog-container").click({ position: { x: 5, y: 5 } });
+      else await page.locator("[data-modal-backdrop]").click({ position: { x: 5, y: 5 } });
       await expect(dialog).toBeHidden();
       await expect(node).toBeFocused();
       await expect(node).toHaveCSS("outline-style", "none");

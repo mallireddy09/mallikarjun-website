@@ -1,6 +1,6 @@
 import { useState } from "react";
 import styled from "styled-components";
-import { MainLayout, InnerLayout } from "../styles/shared";
+import { MainLayout, InnerLayout, panelSurface } from "../styles/shared";
 import Title from "../Components/Title";
 import projects from "../data/projects";
 import ExternalLink from "../Components/ExternalLink";
@@ -14,7 +14,7 @@ export default function ProjectsPage() {
   const menuItem = selectedCategory === "All" ? projects : projects.filter(item => item.category === selectedCategory);
   return (
     <MainLayout>
-      <Title title="Projects" span="projects" />
+      <Title title="Projects" />
       <InnerLayout>
         <AnimatedSection delay={0.1}>
           <ButtonsStyled>
@@ -44,22 +44,33 @@ export default function ProjectsPage() {
 }
 
 const ButtonsStyled = styled.div`
-  display: flex; justify-content: center; align-items: center; flex-wrap: wrap; width: 90%; margin: 2.4rem auto;
+  display: flex; justify-content: flex-start; align-items: center; flex-wrap: wrap; gap: 8px; margin: 16px 0 24px;
   button {
-    min-height: 44px; max-width: 100%; border: 1px solid var(--border-color); background: transparent; padding: .5rem 1.2rem; font-size: 0.9rem;
-    color: var(--font-light-color); cursor: pointer; transition: all .3s cubic-bezier(0.16, 1, 0.3, 1); margin-bottom: .6rem; border-radius: 50px; font-weight: 500;
-    &.active { background: var(--gradient-primary); border-color: transparent; color: var(--background-dark-color); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); }
-    &:focus-visible { outline-offset: 4px; }
-    &:hover:not(.active) { border-color: var(--primary-color); color: var(--primary-color); }
-    &:not(:last-child) { margin-right: .6rem; }
+    min-height: 44px; max-width: 100%; border: 1px solid var(--border-subtle); background-color: transparent;
+    padding: 8px 16px; font-size: 0.9rem; color: var(--ink-secondary); cursor: pointer;
+    transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+    border-radius: var(--radius-md); font-weight: 500;
+    &.active { background-color: var(--accent); border-color: var(--accent); color: var(--ink-on-accent); font-weight: 600; }
+    &:focus-visible { outline-offset: 3px; }
+    &:hover:not(.active) { border-color: var(--accent-border); color: var(--ink-primary); background-color: var(--surface-raised); }
+    &:active { transform: scale(0.98); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    button { transition: none; &:active { transform: none; } }
   }
 `;
 const MenuItemStyled = styled.div`
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; padding: 1.5rem 0;
-  .grid-item { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 20px; background: var(--background-dark-grey); color: var(--white-color); transition: transform .25s ease; }
-  .grid-item:hover, .grid-item:focus-visible { transform: translateY(-4px); }
-  .portfolio-image { position: relative; overflow: hidden; aspect-ratio: 3 / 2; }
-  h3 { margin: 0; padding: 22px 24px 26px; font-size: clamp(20px, 2vw, 28px); line-height: 1.3; font-weight: 700; color: inherit; }
-  @media(max-width: 600px) { grid-template-columns: 1fr; gap: 1.25rem; padding: 1rem 0; h3 { padding: 20px; } }
-  @media(prefers-reduced-motion: reduce) { .grid-item { transition: none; } .grid-item:hover, .grid-item:focus-visible { transform: none; } }
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; padding: 8px 0 16px;
+  .grid-item {
+    ${panelSurface}
+    display: flex; flex-direction: column; min-width: 0; overflow: hidden;
+    border-radius: var(--radius-lg);
+    color: var(--ink-primary);
+    transition: border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out);
+  }
+  .grid-item:hover, .grid-item:focus-visible { border-color: var(--accent-border); }
+  .portfolio-image { position: relative; flex: 1 1 auto; overflow: hidden; }
+  h3 { margin: 0; padding: 20px 24px 24px; font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.3; font-weight: 600; color: inherit; }
+  @media (max-width: 600px) { grid-template-columns: 1fr; gap: 20px; padding: 8px 0; h3 { padding: 16px 20px 20px; } }
+  @media (prefers-reduced-motion: reduce) { .grid-item { transition: none; } }
 `;

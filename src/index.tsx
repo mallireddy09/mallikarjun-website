@@ -6,6 +6,7 @@ import GlobalStyle from './styles/GlobalStyle';
 
 const container = document.getElementById('root');
 if (!container) throw new Error('Portfolio root element is missing');
+document.documentElement.classList.add('js');
 const root = ReactDOM.createRoot(container);
 root.render(
   <React.StrictMode>

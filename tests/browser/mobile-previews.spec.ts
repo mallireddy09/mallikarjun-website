@@ -21,7 +21,7 @@ for (const theme of ["dark", "light"]) {
         expect(box.x + box.width).toBeLessThanOrEqual(viewport.width);
         expect(box.y + box.height).toBeLessThanOrEqual(viewport.height);
         if (isMobile) {
-          const destination = preview.getByRole("link", { name: `Open ${label} ↗`, exact: true });
+          const destination = preview.getByRole("link", { name: `Open ${label}`, exact: true });
           await destination.scrollIntoViewIfNeeded();
           await expect(destination).toBeInViewport();
           await preview.getByRole("button", { name: "Close preview" }).tap();

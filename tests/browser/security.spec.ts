@@ -40,27 +40,16 @@ test("deep links respect reduced motion", async ({ page }) => {
   await expect(page.locator("#contact")).toBeInViewport();
 });
 
-test("hero typing follows reduced-motion preference changes", async ({ page }) => {
+test("the full role stays visible with either motion preference", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const role = page.locator(".hero-intro .typing");
-  const cue = page.locator(".scroll-indicator");
-  const wheel = cue.locator(".wheel");
-  await expect(cue).toHaveCSS("animation-name", "none");
-  await expect(wheel).toHaveCSS("animation-name", "none");
-  await expect(role).toHaveText("A Data Engineer");
-  await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(0);
-  await page.waitForTimeout(1600);
-  await expect(role).toHaveText("A Data Engineer");
+  const role = page.locator(".hero-intro .hero-roles");
+  await expect(page.locator(".scroll-indicator")).toHaveCount(0);
+  await expect(role).toHaveText("Data & AI Engineer");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(1);
-  await expect(cue).toHaveCSS("animation-name", "bounce");
-  await expect(wheel).toHaveCSS("animation-name", "scroll-wheel");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(role).toHaveText("A Data Engineer");
+  await expect(role).toHaveText("Data & AI Engineer");
+  await expect(page.getByRole("button", { name: "Pause role ticker" })).toHaveCount(0);
   await expect(page.locator(".hero-intro .typed-cursor")).toHaveCount(0);
-  await expect(cue).toHaveCSS("animation-name", "none");
-  await expect(wheel).toHaveCSS("animation-name", "none");
 });
 
 test("HTML, SVG, and CSS images load under the deployment base", async ({ page }) => {
@@ -100,15 +89,15 @@ test("production bundle renders and preserves navigation under CSP", async ({ pa
   });
   await page.goto("./");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Mallikarjun Reddy");
-  await expect(page.locator(".portfolio-section")).toHaveCount(8);
+  await expect(page.locator(".portfolio-section")).toHaveCount(7);
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(page.locator("html")).toHaveClass("light-theme");
+  await expect(page.locator("html")).toContainClass("light-theme");
   const openMenu = page.getByRole("button", { name: "Open menu", exact: true });
   if (await openMenu.isVisible()) await openMenu.click();
-  await page.locator('#site-sidebar a[href="#about"]').click();
+  await page.locator('#site-nav a[href="#about"]').click();
   await expect(page).toHaveURL(/\/mallireddy09\/#about$/);
   await page.goto("./certification?ref=security");
-  await expect(page).toHaveURL(/\/mallireddy09\/\?ref=security#certifications$/);
+  await expect(page).toHaveURL(/\/mallireddy09\/\?ref=security#credentials$/);
   expect(errors).toEqual([]);
   expect(violations).toEqual([]);
 });

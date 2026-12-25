@@ -1,4 +1,4 @@
-export const initSkillSphere = (paused = false) => {
+export const initSkillSphere = () => {
   const DOT_RADIUS = 64, SCALE = 1.1, MIN_SPEED = 0.0007, MOUSE_SPEED = 0.05;
   const svgs = document.getElementById("svg-container");
   const canvasElement = document.getElementById("myCanvas");
@@ -27,7 +27,7 @@ export const initSkillSphere = (paused = false) => {
   const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
   const rect = canvas.getBoundingClientRect();
   let isInView = rect.bottom > 0 && rect.top < window.innerHeight && rect.right > 0 && rect.left < window.innerWidth;
-  const canAnimate = () => !paused && !disposed && isInView && !document.hidden && !motionPreference.matches;
+  const canAnimate = () => !disposed && isInView && !document.hidden && !motionPreference.matches;
   const clearSlowDownTimer = () => { window.clearTimeout(slowDownTimer); slowDownTimer = undefined; };
 
   function resizeCanvas() {

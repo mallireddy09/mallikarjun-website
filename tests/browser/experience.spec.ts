@@ -1,8 +1,8 @@
 import { expect, test, type Locator } from "@playwright/test";
 
 const timelines = [
-  { id: "experience", title: "Experience", list: "Employers", dates: 11 },
-  { id: "education", title: "Education", list: "Schools", dates: 2 },
+  { id: "experience", selector: "#experience", title: "Experience", list: "Employers", dates: 11 },
+  { id: "credentials", selector: '#credentials [data-subsection="education"]', title: "Education", list: "Schools", dates: 2 },
 ];
 
 async function expectChevron(trigger: Locator, direction: "up" | "down") {
@@ -24,11 +24,19 @@ for (const timeline of timelines) {
     await page.goto(`./#${timeline.id}`);
     await page.evaluate(() => document.fonts.ready);
 
-    const section = page.locator(`#${timeline.id}`);
+    const section = page.locator(timeline.selector);
+    await section.scrollIntoViewIfNeeded();
     await expect(section.getByRole("heading", { name: timeline.title, exact: true })).toBeInViewport();
     const entries = section.getByRole("list", { name: timeline.list });
     if (timeline.id === "experience") {
       await expect(entries).not.toContainText(/\b[A-Z][a-z]{2} \d{1,2}, \d{4}\b/);
+      await expect(entries.getByText("Apr 2026", { exact: true })).toBeHidden();
+      for (const company of ["Microsoft", "University at Buffalo"]) {
+        const trigger = entries.getByRole("button", { name: `Roles at ${company}` });
+        await expect(trigger).toHaveAttribute("aria-expanded", "false");
+        await trigger.click();
+        await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      }
       await expect(entries.getByText("Apr 2026", { exact: true })).toBeVisible();
     }
     const geometry = await entries.evaluate(list => {
@@ -38,10 +46,10 @@ for (const timeline of timelines) {
       };
       const pairs = [...list.querySelectorAll(".timeline-row:has(.timeline-date)")].map(row => ({
         header: row.classList.contains("timeline-heading"),
-        title: measure(row, ".timeline-name, h4"),
+        title: measure(row, ".timeline-name, h4, h5"),
         date: measure(row, ".timeline-meta, .timeline-date"),
       }));
-      const clipped = [...list.querySelectorAll("h3, h4, p")].some(node => {
+      const clipped = [...list.querySelectorAll("h3, h4, h5, p")].some(node => {
         const rect = node.getBoundingClientRect();
         return node.scrollWidth > node.clientWidth + 1 || rect.left < 0 || rect.right > innerWidth;
       });
@@ -95,29 +103,29 @@ test("wide Experience shows single dates, and only multi-role companies collapse
   const date = section.getByText("Oct 2023 – Feb 2024", { exact: true });
   const note = section.getByText("Student Assistant (Campus Dining & Shops)", { exact: true });
   const gap = section.getByText("Break between roles: Feb 2024 – Aug 2024");
-  await expect(trigger).toHaveAttribute("aria-expanded", "true");
-  await expect(date).toBeVisible();
-  await expect(note).toBeVisible();
-  await expect(gap).toBeVisible();
-
-  if (isMobile) await trigger.tap();
-  else await trigger.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "false");
   await expect(trigger).toHaveText("Oct 2023 – Jan 2025");
   await expect(date).toBeHidden();
   await expect(note).toBeHidden();
   await expect(gap).toBeHidden();
-  await expect(section.getByText("Data Engineer II")).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Data Engineer II", exact: true })).toBeVisible();
 
   if (isMobile) await trigger.tap();
-  else await trigger.press("Space");
+  else await trigger.press("Enter");
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(date).toBeVisible();
   await expect(note).toBeVisible();
   await expect(gap).toBeVisible();
+
+  if (isMobile) await trigger.tap();
+  else await trigger.press("Space");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(date).toBeHidden();
+  await expect(note).toBeHidden();
+  await expect(gap).toBeHidden();
 });
 
-test("collapsed Experience shows role counts below the headers", async ({ page, isMobile }, testInfo) => {
+test("Experience starts collapsed with role counts below Microsoft and UB headers and expands on click", async ({ page, isMobile }, testInfo) => {
   await page.setViewportSize({ width: isMobile ? 375 : 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#experience");
@@ -128,18 +136,15 @@ test("collapsed Experience shows role counts below the headers", async ({ page, 
   await expect(dot).toHaveCSS("height", "7px");
   await expect(dot).toHaveCSS("border-radius", "50%");
   await expect(dot).toHaveCSS("background-color", "rgb(74, 222, 128)");
-  await expect(dot).not.toHaveCSS("box-shadow", "none");
+  await expect(dot).toHaveCSS("box-shadow", "none");
   const schedule = section.getByText("Full-time");
   await expect(schedule).toBeVisible();
   await page.evaluate(() => document.fonts.ready);
   for (const [company, title, count] of [
-    ["Microsoft", "Data Engineer II", "• +2 earlier roles"],
-    ["University at Buffalo", "Data Engineer", "• 2 student assistant roles"],
+    ["Microsoft", "Data Engineer II", "+2 earlier roles"],
+    ["University at Buffalo", "Data Engineer", "2 student assistant roles"],
   ]) {
     const trigger = section.getByRole("button", { name: `Roles at ${company}` });
-    await expectChevron(trigger, "up");
-    if (isMobile) await trigger.tap();
-    else await trigger.press("Enter");
     await expect(trigger).toHaveAttribute("aria-expanded", "false");
     await expectChevron(trigger, "down");
     const preview = section.locator(".timeline-preview").filter({ hasText: count });
@@ -158,12 +163,18 @@ test("collapsed Experience shows role counts below the headers", async ({ page, 
     expect(placement.gap).toBeGreaterThanOrEqual(0);
     expect(placement.gap).toBeLessThanOrEqual(8);
   }
-  // Capture the resting state without a keyboard focus ring or transient tap highlight.
-  await section.getByRole("heading", { name: "Experience", exact: true }).click();
   await section.screenshot({
     path: testInfo.outputPath("collapsed.png"), animations: "disabled", scale: "css",
     style: ".site-controls { visibility: hidden; }",
   });
+  for (const company of ["Microsoft", "University at Buffalo"]) {
+    const trigger = section.getByRole("button", { name: `Roles at ${company}` });
+    if (isMobile) await trigger.tap();
+    else await trigger.press("Enter");
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expectChevron(trigger, "up");
+  }
+  await expect(section.locator(".timeline-preview")).toHaveCount(0);
 });
 
 test("badges and role markers stay centered on their connecting lines", async ({ page, isMobile }) => {
@@ -171,8 +182,14 @@ test("badges and role markers stay centered on their connecting lines", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./#experience");
   const section = page.locator("#experience");
+  const microsoft = section.getByRole("button", { name: /Roles at Microsoft/ });
   const trigger = section.getByRole("button", { name: /Roles at University at Buffalo/ });
   const gap = section.getByText(/^Break/);
+  await expect(microsoft).toHaveAttribute("aria-expanded", "false");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  await expect(gap).toBeHidden();
+  await microsoft.click();
+  await trigger.click();
   await expect(trigger).toHaveAttribute("aria-expanded", "true");
   await expect(gap).toBeVisible();
   const geometry = await section.evaluate(root => {
@@ -214,7 +231,7 @@ test("badges and role markers stay centered on their connecting lines", async ({
   expect(geometry.lines).toEqual([true, true, true]);
   await trigger.press("Space");
   await expect(gap).toBeHidden();
-  await expect(section.getByText("Data Engineer II")).toBeVisible();
+  await expect(section.getByRole("heading", { name: "Data Engineer II", exact: true })).toBeVisible();
   await trigger.press("Enter");
   await expect(gap).toBeVisible();
 });
@@ -234,15 +251,12 @@ for (const { name, width, height, compact } of [
     await page.goto("./#experience");
     const section = page.locator("#experience");
     const trigger = section.getByRole("button", { name: /Roles at University at Buffalo/ });
-    await expect(trigger).toHaveCSS("min-height", compact ? "44px" : "40px");
+    await expect(trigger).toHaveCSS("min-height", "44px");
     const range = section.getByText("Oct 2023 – Jan 2025", { exact: true });
     await expect(range).toHaveCSS("text-align", "right");
-    await expect(section.getByText(/^Break between roles:/)).toBeVisible();
+    await expect(section.getByText(/^Break between roles:/)).toBeHidden();
+    await expect(section.getByText("2 student assistant roles")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    if (width === 320) await section.screenshot({
-      path: testInfo.outputPath("small-phone.png"), animations: "disabled", scale: "css",
-      style: ".site-controls { visibility: hidden; }",
-    });
     const splitNames = await section.locator(".timeline-name").evaluateAll(names => names
       .filter(node => !node.textContent?.includes(" ") && node.clientHeight > parseFloat(getComputedStyle(node).lineHeight))
       .map(node => node.textContent));
@@ -257,12 +271,21 @@ for (const { name, width, height, compact } of [
         && (!dot || (dot.right < date.left && dot.top > date.top && dot.bottom < date.bottom));
     }));
     expect(headers).toEqual(Array(6).fill(true));
+    const smallOrgLinks = await section.locator(".timeline-organization").evaluateAll(links =>
+      links.filter(link => {
+        const box = link.getBoundingClientRect();
+        return box.width < 44 || box.height < 44;
+      }).map(link => link.textContent),
+    );
+    expect(smallOrgLinks).toEqual([]);
     await trigger.tap();
-    await expect(section.getByText(/^Break/)).toBeHidden();
-    await expect(section.getByText("• 2 student assistant roles")).toBeVisible();
+    await expect(section.getByText(/^Break between roles:/)).toBeVisible();
+    await expect(section.getByText("2 student assistant roles")).toBeHidden();
     await expect(range).toBeVisible();
-    await trigger.tap();
-    await expect(section.locator(".timeline-preview")).toHaveCount(0);
+    if (width === 320) await section.screenshot({
+      path: testInfo.outputPath("small-phone.png"), animations: "disabled", scale: "css",
+      style: ".site-controls { visibility: hidden; }",
+    });
 
     const rolePeriod = section.getByText("Oct 2023 – Feb 2024", { exact: true });
     await expect(rolePeriod).toHaveCSS("text-align", compact ? "left" : "right");
@@ -280,6 +303,9 @@ for (const { name, width, height, compact } of [
       expect(date.left).toBeGreaterThan(title.right);
       expect(date.top).toBeLessThan(title.bottom);
     }
+    await trigger.tap();
+    await expect(section.getByText(/^Break/)).toBeHidden();
+    await expect(section.getByText("2 student assistant roles")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   });
 }
@@ -287,8 +313,8 @@ for (const { name, width, height, compact } of [
 test("experience and education use the original portfolio colors in both themes", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const role = page.locator("#experience").getByRole("heading", { name: "Data Engineer II", exact: true });
-  const degree = page.locator("#education").getByRole("heading", { name: "Master of Science in Data Science", exact: true });
+  const role = page.locator("#experience").getByRole("heading", { name: "Graduate Engineering Intern", exact: true });
+  const degree = page.locator("#credentials").getByRole("heading", { name: "Master of Science in Data Science", exact: true });
   const experienceSurface = page.locator("#experience > div");
   const heading = experienceSurface.locator("h2");
   const date = experienceSurface.locator(".timeline-date").first();

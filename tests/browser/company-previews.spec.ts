@@ -60,7 +60,7 @@ test("keyboard users can preview companies and dismiss with Escape", async ({ pa
   await page.keyboard.press("Escape");
   await expect(preview).toBeHidden();
   await expect(trigger).toBeFocused();
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", String(isMobile));
+  await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", String(isMobile));
   expect(errors).toEqual([]);
 });
 
@@ -77,7 +77,7 @@ test("keyboard users can preview companies and dismiss with Escape", async ({ pa
     await page.waitForTimeout(200);
     await expect(page.getByRole("tooltip")).toBeVisible();
   }
-  await page.getByText("ENGINEERING IMPACT AT:", { exact: true }).click();
+  await page.getByText("Engineering impact at", { exact: true }).click();
   await expect(page.getByRole("tooltip")).toBeHidden();
   expect(errors).toEqual([]);
 });

@@ -6,7 +6,6 @@ import App from "./App";
 
 vi.mock("./Components/Particle", () => ({ default: () => <div data-testid="particles" /> }));
 vi.mock("./Components/ResumePdfViewer", () => ({ default: () => null }));
-
 vi.mock("./Pages/PortfolioPage", () => ({ default: () => null }));
 
 const originalMatchMedia = window.matchMedia;
@@ -41,13 +40,13 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-test("sidebar starts closed and cycles keyboard focus while open", async () => {
+test("mobile drawer starts closed and cycles keyboard focus while open", async () => {
   const { container } = render(<MemoryRouter><App /></MemoryRouter>);
   expect(await screen.findByTestId("particles")).toBeInTheDocument();
-  const sidebar = container.querySelector<HTMLElement>("#site-sidebar")!;
+  const nav = container.querySelector<HTMLElement>("#site-nav")!;
   const menuButton = screen.getByRole("button", { name: "Open menu" });
-  expect(sidebar).toHaveAttribute("aria-hidden", "true");
-  expect(sidebar).toHaveAttribute("inert");
+  expect(nav).toHaveAttribute("aria-hidden", "true");
+  expect(nav).toHaveAttribute("inert");
   expect(menuButton).toHaveAttribute("aria-expanded", "false");
   expect(screen.getByRole("link", { name: "Skip to content" })).toHaveAttribute("href", "#main-content");
   const main = screen.getByRole("main");
@@ -57,11 +56,13 @@ test("sidebar starts closed and cycles keyboard focus while open", async () => {
   fireEvent.click(menuButton);
   expect(screen.getByRole("dialog", { name: "Site navigation" })).toHaveAttribute("aria-modal", "true");
   expect(main).toHaveAttribute("inert");
-  expect(sidebar).toHaveAttribute("aria-hidden", "false");
-  expect(sidebar).not.toHaveAttribute("inert");
+  expect(nav).toHaveAttribute("aria-hidden", "false");
+  expect(nav).not.toHaveAttribute("inert");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
   const theme = screen.getByRole("button", { name: "Toggle theme" });
-  const items = [...sidebar.querySelectorAll<HTMLElement>("a[href], input"), theme, menuButton];
+  const items = [...nav.querySelectorAll<HTMLElement>("a[href]"), theme, menuButton];
+  expect(nav.querySelector("input")).toBeNull();
+  expect(screen.queryByRole("checkbox", { name: "Reduce motion" })).not.toBeInTheDocument();
   expect(items[0]).toHaveFocus();
   await act(async () => {
     for (const [index, item] of items.entries()) {
@@ -74,29 +75,50 @@ test("sidebar starts closed and cycles keyboard focus while open", async () => {
     }
     fireEvent.keyDown(window, { key: "Escape" });
   });
-  expect(sidebar).toHaveAttribute("aria-hidden", "true");
-  expect(sidebar).toHaveAttribute("inert");
+  expect(nav).toHaveAttribute("aria-hidden", "true");
+  expect(nav).toHaveAttribute("inert");
   expect(menuButton).toHaveFocus();
   expect(document.body).not.toHaveClass("nav-open");
   expect(main).not.toHaveAttribute("inert");
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
 
-test("theme and motion controls report their state without trapping desktop focus", () => {
+test("theme changes preserve initialization and other root classes", () => {
+  const root = document.documentElement;
+  const original = root.className;
+  try {
+    root.className = "js dark-theme custom";
+    render(<MemoryRouter><App /></MemoryRouter>);
+    const toggle = screen.getByRole("button", { name: "Toggle theme" });
+    for (const theme of ["light-theme", "dark-theme"]) {
+      fireEvent.click(toggle);
+      expect(root).toHaveClass(`js custom ${theme}`, { exact: true });
+    }
+  } finally {
+    root.className = original;
+  }
+});
+
+test("desktop horizontal header exposes theme control without a Reduce motion checkbox or focus trap", () => {
   media.matches = true;
   const { container } = render(<MemoryRouter><App /></MemoryRouter>);
+  const header = screen.getByRole("banner");
+  expect(header).toHaveAttribute("id", "site-nav");
+  expect(header).toHaveClass("site-topbar");
+  expect(header).toHaveAttribute("aria-hidden", "false");
+  expect(header).not.toHaveAttribute("inert");
+  expect(screen.queryByRole("button", { name: /menu/i })).not.toBeInTheDocument();
+
   const theme = screen.getByRole("button", { name: "Toggle theme" });
+  expect(header).toContainElement(theme);
   expect(theme).toHaveAttribute("aria-pressed", "false");
   fireEvent.click(theme);
   expect(theme).toHaveAttribute("aria-pressed", "true");
-  const motion = screen.getByRole("checkbox", { name: "Reduce motion" });
-  expect(motion).not.toBeChecked();
-  fireEvent.click(motion);
-  expect(motion).toBeChecked();
-  expect(container.querySelector(".App")).toHaveAttribute("data-reduced-motion");
-  fireEvent.click(motion);
+
+  expect(screen.queryByRole("checkbox", { name: "Reduce motion" })).not.toBeInTheDocument();
   expect(container.querySelector(".App")).not.toHaveAttribute("data-reduced-motion");
   expect(screen.getByRole("main")).not.toHaveAttribute("inert");
+  expect(screen.getByRole("contentinfo")).toHaveTextContent("Mallikarjun Reddy");
 });
 
 test.each([0, 1, 400, 779])("a drawer reopened after %d ms ignores its old dismissal timer", elapsed => {
@@ -107,18 +129,18 @@ test.each([0, 1, 400, 779])("a drawer reopened after %d ms ignores its old dismi
   const menuButton = screen.getByRole("button", { name: "Open menu" });
 
   fireEvent.click(menuButton);
-  fireEvent.click(container.querySelector('#site-sidebar a[href="#about"]')!);
+  fireEvent.click(container.querySelector('#site-nav a[href="#about"]')!);
   act(() => vi.advanceTimersByTime(elapsed));
   fireEvent.click(menuButton);
   fireEvent.click(menuButton);
   act(() => vi.advanceTimersByTime(950));
 
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  expect(container.querySelector("#site-sidebar")).not.toHaveAttribute("inert");
+  expect(container.querySelector("#site-nav")).not.toHaveAttribute("inert");
   expect(document.body).toHaveClass("nav-open");
 });
 
-test("overlay and section links close the sidebar and restore menu focus", async () => {
+test("overlay and section links close the mobile drawer and restore menu focus", async () => {
   function CurrentLocation() {
     return <output aria-label="Router location">{createPath(useLocation())}</output>;
   }
@@ -137,45 +159,39 @@ test("overlay and section links close the sidebar and restore menu focus", async
   expect(menuButton).toHaveFocus();
 
   fireEvent.click(menuButton);
-  fireEvent.click(container.querySelector('#site-sidebar a[href="#about"]')!);
+  fireEvent.click(container.querySelector('#site-nav a[href="#about"]')!);
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
   expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=shared#about");
-  expect(container.querySelector('#site-sidebar a[href="#about"]')!).toHaveAttribute("aria-current", "location");
+  expect(container.querySelector('#site-nav a[href="#about"]')!).toHaveAttribute("aria-current", "location");
   expect(menuButton).toHaveAttribute("aria-expanded", "true");
   await waitFor(() => expect(menuButton).toHaveAttribute("aria-expanded", "false"));
   expect(menuButton).toHaveFocus();
 });
 
-test("desktop sidebar starts open without blocking content and stays open after navigation", () => {
+test("desktop horizontal header stays visible after navigation and ignores Escape", () => {
   media.matches = true;
   const { container } = render(
     <MemoryRouter><App /><div id="about" /></MemoryRouter>
   );
-  const sidebar = container.querySelector<HTMLElement>("#site-sidebar")!;
-  const menuButton = screen.getByRole("button", { name: "Close menu" });
+  const nav = container.querySelector<HTMLElement>("#site-nav")!;
   const themeButton = screen.getByRole("button", { name: "Toggle theme" });
-  expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  expect(sidebar).not.toHaveAttribute("inert");
+  expect(nav).not.toHaveAttribute("inert");
   expect(screen.queryByRole("button", { name: "Close navigation" })).not.toBeInTheDocument();
   expect(document.body).not.toHaveClass("nav-open");
-  expect(sidebar.querySelector('a[href="#home"]')).not.toHaveFocus();
+  expect(nav.querySelector('a[href="#home"]')).not.toHaveFocus();
   themeButton.focus();
   const tab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
   themeButton.dispatchEvent(tab);
   expect(tab.defaultPrevented).toBe(false);
 
   container.querySelector<HTMLElement>("#about")!.scrollIntoView = vi.fn();
-  fireEvent.click(sidebar.querySelector('a[href="#about"]')!);
-  expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  fireEvent.click(menuButton);
-  expect(sidebar).toHaveAttribute("inert");
-  expect(menuButton).toHaveAttribute("aria-expanded", "false");
-  fireEvent.click(menuButton);
-  expect(menuButton).toHaveAttribute("aria-expanded", "true");
-  expect(document.body).not.toHaveClass("nav-open");
+  fireEvent.click(nav.querySelector('a[href="#about"]')!);
+  fireEvent.keyDown(window, { key: "Escape" });
+  expect(nav).toHaveAttribute("aria-hidden", "false");
+  expect(nav).not.toHaveAttribute("inert");
 });
 
-test.each([true, false])("returning from Resume preserves desktop sidebar open=%s", open => {
+test("returning from Resume restores the desktop horizontal navigation bar", () => {
   media.matches = true;
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
   const { container } = render(
@@ -184,39 +200,38 @@ test.each([true, false])("returning from Resume preserves desktop sidebar open=%
       <Link to="/resume/">Open Resume</Link>
     </MemoryRouter>,
   );
-  if (!open) fireEvent.click(screen.getByRole("button", { name: "Close menu" }));
   fireEvent.click(screen.getByRole("link", { name: "Open Resume" }));
-  expect(container.querySelector("#site-sidebar")).toBeNull();
+  expect(container.querySelector("#site-nav")).toBeNull();
 
   fireEvent.click(screen.getByRole("link", { name: "Back to portfolio" }));
-  expect(container.querySelector("#site-sidebar")).toHaveAttribute("aria-hidden", String(!open));
-  expect(screen.getByRole("button", { name: open ? "Close menu" : "Open menu" }))
-    .toHaveAttribute("aria-expanded", String(open));
+  expect(container.querySelector("#site-nav")).toHaveAttribute("aria-hidden", "false");
+  expect(container.querySelector("#site-nav")).toHaveClass("site-topbar");
 });
 
-test("crossing the desktop breakpoint resets the menu to the device default", () => {
+test("crossing the desktop breakpoint switches between horizontal header and closed mobile drawer", () => {
   media.matches = true;
   const { container, unmount } = render(<MemoryRouter><App /></MemoryRouter>);
-  const sidebar = container.querySelector<HTMLElement>("#site-sidebar")!;
+  expect(container.querySelector("#site-nav")).toHaveClass("site-topbar");
   act(() => onMediaChange({ matches: false }));
-  expect(sidebar).toHaveAttribute("inert");
+  expect(container.querySelector("#site-nav")).toHaveAttribute("inert");
   fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
   expect(document.body).toHaveClass("nav-open");
   act(() => onMediaChange({ matches: true }));
-  expect(sidebar).not.toHaveAttribute("inert");
+  expect(container.querySelector("#site-nav")).toHaveClass("site-topbar");
+  expect(container.querySelector("#site-nav")).not.toHaveAttribute("inert");
   expect(document.body).not.toHaveClass("nav-open");
   expect(screen.queryByRole("button", { name: "Close navigation" })).not.toBeInTheDocument();
   unmount();
   expect(media.removeEventListener).toHaveBeenCalledWith("change", onMediaChange);
 });
 
- test("closing a reacting drawer cancels its pending dismissal before reopening", () => {
+test("closing a reacting drawer cancels its pending dismissal before reopening", () => {
   vi.useFakeTimers();
   const { container, unmount } = render(<MemoryRouter><App /><div id="about" /></MemoryRouter>);
   container.querySelector<HTMLElement>("#about")!.scrollIntoView = vi.fn();
   const menu = screen.getByRole("button", { name: "Open menu" });
   fireEvent.click(menu);
-  fireEvent.click(container.querySelector('#site-sidebar a[href="#about"]')!);
+  fireEvent.click(container.querySelector('#site-nav a[href="#about"]')!);
   expect(menu).toHaveAttribute("aria-expanded", "true");
   fireEvent.click(menu);
   fireEvent.click(menu);

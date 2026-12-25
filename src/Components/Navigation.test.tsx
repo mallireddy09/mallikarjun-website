@@ -49,32 +49,47 @@ function HistoryControls() {
   </>;
 }
 
-test("the portrait reserves its space and offers a high-density image under the site base", () => {
+test("the navigation brand link renders the original MR vector logo as the sole Home link", () => {
   const { container } = render(<MemoryRouter><Navigation /></MemoryRouter>);
-  const portrait = container.querySelector(".portrait-motion img");
-  expect(portrait).toHaveAttribute("width", "130");
-  expect(portrait).toHaveAttribute("height", "130");
-  expect(portrait).toHaveAttribute("src", `${import.meta.env.BASE_URL}images/3d/profile-mallikarjun-3d-small.webp`);
-  expect(portrait).toHaveAttribute("srcset", expect.stringContaining("profile-mallikarjun-3d.webp 2x"));
+  const link = screen.getByRole("link", { name: "Mallikarjun Reddy home" });
+  expect(link).toHaveAttribute("href", "#home");
+  expect(link).toHaveAttribute("aria-current", "location");
+  expect(screen.queryByRole("link", { name: "Home" })).toBeNull();
+  const mark = container.querySelector(".brand-mark-link img");
+  expect(mark).toHaveAttribute("width", "44");
+  expect(mark).toHaveAttribute("height", "44");
+  expect(mark).toHaveAttribute("src", `${import.meta.env.BASE_URL}favicon-mr.svg`);
+  expect(mark).toHaveAttribute("alt", "");
+  expect(screen.queryByRole("checkbox", { name: "Reduce motion" })).toBeNull();
 });
 
 test("only the reacting navigation icon renders its extra SVG clips and mask", () => {
   const { container } = render(<MemoryRouter><Navigation /></MemoryRouter>);
   expect(container.querySelector(".nav-icon mask")).toBeNull();
-  for (const icon of container.querySelectorAll(".nav-icon")) {
+  const icons = container.querySelectorAll(".nav-icon");
+  expect(icons).toHaveLength(6);
+  expect(Array.from(icons, icon => [icon.getAttribute("data-icon"), icon.getAttribute("viewBox")])).toEqual([
+    ["about", "0 10.8 100 100"],
+    ["experience", "-4.5 9.7 100 100"],
+    ["skills", "-0.4 4.8 100 100"],
+    ["projects", "3.9 4.9 100 100"],
+    ["credentials", "-4.1 8.7 100 100"],
+    ["contact", "-4.1 -4.9 100 100"],
+  ]);
+  for (const icon of icons) {
     expect(icon.querySelectorAll("clipPath")).toHaveLength(1);
   }
   const projects = screen.getByRole("link", { name: "Projects" });
   fireEvent.click(projects);
   expect(projects.querySelector("mask")).toBeInTheDocument();
   expect(projects.querySelectorAll("clipPath")).toHaveLength(2);
-  const education = screen.getByRole("link", { name: "Education" });
-  fireEvent.click(education);
-  expect(container.querySelector(".nav-icon mask")).toBeNull();
-  expect(education.querySelectorAll("clipPath")).toHaveLength(3);
+  const credentials = screen.getByRole("link", { name: "Credentials" });
+  fireEvent.click(credentials);
+  expect(credentials.querySelector("mask")).toBeInTheDocument();
+  expect(credentials.querySelectorAll("clipPath")).toHaveLength(2);
   expect(projects.querySelectorAll("clipPath")).toHaveLength(1);
   act(() => vi.advanceTimersByTime(950));
-  expect(education.querySelectorAll("clipPath")).toHaveLength(1);
+  expect(credentials.querySelectorAll("clipPath")).toHaveLength(1);
 });
 
 test("reduced motion skips icon reactions and closes the drawer immediately", () => {
@@ -86,14 +101,14 @@ test("reduced motion skips icon reactions and closes the drawer immediately", ()
   expect(container.querySelector(".nav-icon.is-reacting, .nav-icon mask")).toBeNull();
 });
 
-test("an immediate sidebar jump supersedes pending legacy alignment but back and forward still align", async () => {
+test("an immediate nav jump supersedes pending legacy alignment but back and forward still align", async () => {
   let finishFonts!: () => void;
   Object.defineProperty(document, "fonts", {
     configurable: true,
     value: { ready: new Promise<void>(resolve => { finishFonts = resolve; }) },
   });
   render(<MemoryRouter basename="/portfolio" initialEntries={[
-    "/portfolio/?ref=back#education",
+    "/portfolio/?ref=back#credentials",
     "/portfolio/certification?ref=shared",
   ]}>
     <SectionAlignmentProvider><Navigation /><PortfolioPage /></SectionAlignmentProvider>
@@ -115,8 +130,8 @@ test("an immediate sidebar jump supersedes pending legacy alignment but back and
 
   fireEvent.click(screen.getByRole("button", { name: "Back" }));
   await alignRoute();
-  expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=back#education");
-  expect(scroll.mock.instances[1]).toBe(document.getElementById("education"));
+  expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=back#credentials");
+  expect(scroll.mock.instances[1]).toBe(document.getElementById("credentials"));
 
   fireEvent.click(screen.getByRole("button", { name: "Forward" }));
   await alignRoute();
@@ -132,10 +147,10 @@ test("canonicalizing a legacy path does not realign the same target", async () =
   </MemoryRouter>);
 
   await alignRoute();
-  expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=shared#certifications");
+  expect(screen.getByLabelText("Router location")).toHaveTextContent("/?ref=shared#credentials");
   await alignRoute();
   expect(scroll).toHaveBeenCalledExactlyOnceWith({ behavior: "smooth", block: "start" });
-  expect(scroll.mock.instances[0]).toBe(document.getElementById("certifications"));
+  expect(scroll.mock.instances[0]).toBe(document.getElementById("credentials"));
 });
 
 test("section detection includes enlarged scroll offsets but not the next section", () => {
@@ -147,12 +162,12 @@ test("section detection includes enlarged scroll offsets but not the next sectio
   expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "location");
 });
 
-test("a clamped Education jump stays selected until the reader scrolls again", () => {
+test("a clamped Credentials jump stays selected until the reader scrolls again", () => {
   vi.stubGlobal("innerHeight", 1_000);
   vi.stubGlobal("scrollY", 0);
   vi.spyOn(document.documentElement, "scrollHeight", "get").mockReturnValue(3_000);
-  render(<MemoryRouter><Navigation /><section id="home" /><section id="education" /><section id="contact" /></MemoryRouter>);
-  const education = screen.getByRole("link", { name: "Education" });
+  render(<MemoryRouter><Navigation /><section id="home" /><section id="credentials" /><section id="contact" /></MemoryRouter>);
+  const credentials = screen.getByRole("link", { name: "Credentials" });
   const contact = screen.getByRole("link", { name: "Contact" });
   const updateScroll = () => act(() => {
     fireEvent.scroll(window);
@@ -160,9 +175,9 @@ test("a clamped Education jump stays selected until the reader scrolls again", (
   });
 
   scroll.mockImplementationOnce(() => { vi.stubGlobal("scrollY", 2_000); });
-  fireEvent.click(education);
+  fireEvent.click(credentials);
   updateScroll();
-  expect(education).toHaveAttribute("aria-current", "location");
+  expect(credentials).toHaveAttribute("aria-current", "location");
 
   vi.stubGlobal("scrollY", 1_990);
   updateScroll();

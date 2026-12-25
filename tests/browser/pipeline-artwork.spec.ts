@@ -92,9 +92,9 @@ for (const theme of ["dark", "light"]) {
     await expect(process.locator(".gear-wheel")).toHaveCount(2);
     await expect(process.locator(".gear-counter")).toHaveCSS("animation-direction", "reverse");
     await process.click();
-    await expect(page.getByRole("tabpanel")).toContainText("Turn data into something useful.");
+    await expect(page.getByRole("tabpanel")).toContainText("Turn data into something useful");
     await observe.click();
-    await expect(page.getByRole("tabpanel")).toContainText("Know how your platform performs.");
+    await expect(page.getByRole("tabpanel")).toContainText("Know how your platform performs");
     await page.emulateMedia({ reducedMotion: "reduce" });
     for (const part of await page.locator(".pipeline-artwork .art-motion").all()) {
       expect(await part.evaluate(element => getComputedStyle(element).animationName)).toBe("none");

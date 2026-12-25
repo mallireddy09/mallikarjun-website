@@ -1,7 +1,6 @@
 import type { ComponentPropsWithRef, MouseEventHandler } from "react";
 import { Link as RouterLink, useInRouterContext } from "react-router-dom";
 import styled from "styled-components";
-import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { PROFILE } from "../data/profile";
 import { scrollToSection, useSectionNavigation } from "../helper/navigation";
 import ExternalLink from "./ExternalLink";
@@ -17,8 +16,8 @@ function RoutedSectionLink({ href, onClick, ...props }: ComponentPropsWithRef<"a
   }} />;
 }
 
-export default function PrimaryButton({ title, href, showDownloadIcon = false, iconSrc, iconOnly = false, preview }: {
-  title: string; href?: string; showDownloadIcon?: boolean; iconSrc?: string; iconOnly?: boolean; preview?: HeroPreviewDetails;
+export default function PrimaryButton({ title, href, iconSrc, preview }: {
+  title: string; href?: string; iconSrc?: string; preview?: HeroPreviewDetails;
 }) {
   const inRouter = useInRouterContext();
   const destination = href || PROFILE.resume;
@@ -30,35 +29,35 @@ export default function PrimaryButton({ title, href, showDownloadIcon = false, i
     event.preventDefault();
     scrollToSection(destination.slice(1));
   };
-  const linkProps = { "aria-label": iconOnly ? title : undefined, title: iconOnly && !showPreview ? title : undefined };
   const content = <>
-    {showDownloadIcon && (iconSrc ? <img src={iconSrc} alt="" width="44" height="44" /> : <FileDownloadOutlinedIcon />)}
-    {!iconOnly && title}
+    {iconSrc && <img src={iconSrc} alt="" width="24" height="24" />}
+    <span>{title}</span>
   </>;
-  const link = href
-    ? <Link href={destination} onClick={isHash && !inRouter ? handleStandaloneHashClick : undefined} {...linkProps}>{content}</Link>
-    : <RouterLink to={destination} {...linkProps}>{content}</RouterLink>;
+  const link = href || !inRouter
+    ? <Link href={destination} onClick={isHash && !inRouter ? handleStandaloneHashClick : undefined}>{content}</Link>
+    : <RouterLink to={destination}>{content}</RouterLink>;
   return (
-    <PrimaryButtonStyled className={iconOnly ? "icon-only" : undefined}>
+    <PrimaryButtonStyled>
       {showPreview ? <ProfileLinkPreview label={title} href={destination} {...preview}>{link}</ProfileLinkPreview> : link}
     </PrimaryButtonStyled>
   );
 }
 
 const PrimaryButtonStyled = styled.div`
-  margin-left: 0; cursor: pointer; display: inline-flex; font-size: 0.9rem; position: relative; -webkit-tap-highlight-color: transparent;
-  @media screen and (max-width: 480px) { font-size: 0.8rem; }
-  img { display: block; object-fit: contain; }
-  &.icon-only a {
-    width: 58px; height: 58px; min-height: 58px; padding: 0; border-width: 1px; border-radius: 50%;
-    img { width: 48px; height: 48px; }
-    &:hover { transform: translateY(-3px); }
-  }
+  margin-left: 0; cursor: pointer; display: inline-flex; font-size: 0.9375rem; position: relative; -webkit-tap-highlight-color: transparent;
+  img { display: block; width: 24px; height: 24px; object-fit: contain; }
   a {
-    display: flex; align-items: center; gap: 0.5rem; justify-content: center; min-height: 48px; padding: 0.75rem 1.35rem;
-    border: 2px solid var(--border-color); border-radius: 50px; background: transparent; color: var(--white-color); font-weight: 700;
-    transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease; position: relative; z-index: 1;
-    &:hover { transform: translateY(-2px); box-shadow: 0 4px 16px rgba(var(--primary-color-rgb), 0.3); border-color: var(--primary-color); background: var(--glass-bg); }
-    @media screen and (max-width: 480px) { padding: 0.7rem 1.1rem; }
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    min-height: 48px; padding: 10px 20px; white-space: nowrap;
+    border: 1px solid var(--accent-border); border-radius: var(--radius-md);
+    background-color: var(--accent); color: var(--ink-on-accent); font-weight: 600;
+    transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+    position: relative; z-index: 1;
+    span { color: inherit; }
+    &:hover { background-color: var(--accent-hover); }
+    &:active { transform: scale(0.98); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    a { transition: none; &:active { transform: none; } }
   }
 `;

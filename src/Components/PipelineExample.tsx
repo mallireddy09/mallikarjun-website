@@ -25,7 +25,7 @@ export default function PipelineExample({ example }: { example: Example }) {
       break;
     case "analytics": {
       const maximum = Math.max(1, ...example.series.map(p => p.value));
-      content = <div className="dashboard-example"><div className="dashboard-heading"><strong>{example.title}</strong><span>{example.period}</span></div><dl className="metric-grid">{example.metrics.map(m => <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl><div className="mini-heading">Orders by day</div><div role="img" aria-label={`Orders by day: ${example.series.map(p => `${p.day} ${p.value}`).join(", ")}`} className="mini-chart"><div className="chart-columns" aria-hidden="true">{example.series.map(p => <div className="chart-column" key={p.day}><div className="bar-track"><span className="chart-bar" style={{ height: `${(p.value / maximum) * 100}%` }} title={`${p.day}: ${p.value} orders`} /></div><span>{p.day}</span></div>)}</div></div><p className="dashboard-insight">{example.insight}</p></div>;
+      content = <div className="dashboard-example"><div className="dashboard-heading"><strong>{example.title}</strong><span>{example.period}</span></div><dl className="metric-grid">{example.metrics.map(m => <div key={m.label}><dt>{m.label}</dt><dd>{m.value}</dd></div>)}</dl><div className="mini-heading">Orders by day</div><div role="img" aria-label={`Orders by day: ${example.series.map(p => `${p.day} ${p.value}`).join(", ")}`} className="mini-chart"><div className="chart-columns" aria-hidden="true">{example.series.map(p => <div className="chart-column" key={p.day}><div className="bar-track"><span className={p.day === "Sat" || p.day === "Sun" ? "chart-bar is-highlight" : "chart-bar"} style={{ height: `${(p.value / maximum) * 100}%` }} title={`${p.day}: ${p.value} orders`} /></div><span>{p.day}</span></div>)}</div></div><p className="dashboard-insight">{example.insight}</p></div>;
       break;
     }
     case "ai":
@@ -36,61 +36,61 @@ export default function PipelineExample({ example }: { example: Example }) {
 }
 
 const ExampleStyled = styled.div`
-  min-width: 0; color: var(--white-color);
-  strong { font-weight: 700; } small { display: block; font-size: 11px; color: var(--font-light-color); }
+  min-width: 0; color: var(--ink-primary);
+  strong { font-weight: 700; } small { display: block; font-size: 11px; color: var(--ink-secondary); }
   .mini-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; font-size: 13px; font-weight: 700; }
-  .sample-badge, .success-badge { display: inline-flex; align-items: center; border-radius: 7px; padding: 4px 7px; font-size: 10px; font-weight: 700; }
-  .sample-badge { color: var(--accent-on-surface); background: rgba(var(--primary-color-rgb), .12); }
-  .success-badge { color: #83e1b1; background: rgba(47, 176, 117, .14); }
-  .light-theme & .success-badge { color: #186342; }
-  .activity-row { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border-color); border-radius: 12px; font-size: 12px; }
+  .sample-badge, .success-badge { display: inline-flex; align-items: center; border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; }
+  .sample-badge { color: var(--accent-ink); background-color: var(--accent-soft); }
+  .success-badge { color: var(--status-ok); background-color: var(--status-ok-bg); }
+  .activity-row { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); font-size: 12px; }
   .activity-row > div { flex: 1; min-width: 0; }
-  .activity-dot { flex: 0 0 9px; height: 9px; border-radius: 50%; background: var(--primary-color); box-shadow: 0 0 0 4px rgba(var(--primary-color-rgb), .12); }
+  .activity-dot { flex: 0 0 8px; height: 8px; border-radius: 50%; background-color: var(--accent); }
   .activity-row small { margin-top: 4px; }
-  .request-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--border-color); border-radius: 10px; font-size: 11px; }
+  .request-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 12px; }
   .request-line code { overflow-wrap: anywhere; }
-  .response-heading { margin-top: 18px; }
-  .table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border-color); border-radius: 10px; }
+  .response-heading { margin-top: 16px; }
+  .table-scroll { max-width: 100%; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
   table { width: 100%; border-collapse: collapse; font-size: 12px; text-align: left; }
-  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-color); }
-  th { background: rgba(var(--primary-color-rgb), .1); font-weight: 700; }
+  th, td { padding: 10px 12px; border-bottom: 1px solid var(--border-subtle); }
+  th { background-color: var(--accent-soft); font-weight: 700; }
   tr:last-child td { border-bottom: 0; }
-  .source-list, .feature-list { display: flex; flex-wrap: wrap; gap: 7px; }
+  .source-list, .feature-list { display: flex; flex-wrap: wrap; gap: 8px; }
   .source-list { justify-content: center; }
-  .source-list span, .feature-list span { padding: 7px 9px; border: 1px solid var(--border-color); border-radius: 8px; font-size: 11px; color: var(--font-light-color); }
-  .flow-arrow { text-align: center; color: var(--primary-color); font-size: 27px; line-height: 1.8; }
-  .landing-zone { display: flex; align-items: center; flex-direction: column; gap: 9px; padding: 18px 12px; border: 1px solid rgba(var(--primary-color-rgb), .35); background: rgba(var(--primary-color-rgb), .08); border-radius: 13px; font-size: 13px; }
-  .landing-zone code { color: var(--font-light-color); font-size: 12px; }
-  .sample-note { margin-top: 12px; font-size: 11px; line-height: 1.6; color: var(--font-light-color); }
+  .source-list span, .feature-list span { padding: 6px 10px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); font-size: 11px; color: var(--ink-secondary); }
+  .flow-arrow { text-align: center; color: var(--accent); font-size: 24px; line-height: 1.6; }
+  .landing-zone { display: flex; align-items: center; flex-direction: column; gap: 8px; padding: 16px 12px; border: 1px solid var(--accent-border); background-color: var(--accent-soft); border-radius: var(--radius-md); font-size: 13px; }
+  .landing-zone code { color: var(--ink-secondary); font-size: 12px; }
+  .sample-note { margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--ink-secondary); }
   .comparison-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  .record-card { min-width: 0; padding: 12px; border: 1px solid var(--border-color); border-radius: 11px; background: var(--background-dark-grey); }
-  .record-card dt { color: var(--font-light-color); font-size: 10px; overflow-wrap: anywhere; }
-  .record-card dd { margin: 3px 0 10px; font-size: 12px; }
+  .record-card { min-width: 0; padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background-color: var(--surface-raised); }
+  .record-card dt { color: var(--ink-secondary); font-size: 11px; overflow-wrap: anywhere; }
+  .record-card dd { margin: 4px 0 10px; font-size: 12px; }
   .record-card dl > div:last-child dd { margin-bottom: 0; }
-  .transform-steps { display: grid; gap: 6px; margin-top: 12px; font-size: 11px; color: var(--font-light-color); }
-  .transform-steps li::before { content: "→ "; color: var(--primary-color); }
+  .transform-steps { display: grid; gap: 6px; margin-top: 12px; font-size: 12px; color: var(--ink-secondary); }
+  .transform-steps li { display: flex; align-items: baseline; gap: 8px; }
+  .transform-steps li::before { content: ""; flex: 0 0 6px; height: 6px; border-radius: 50%; background-color: var(--accent); transform: translateY(-2px); }
   .dataset-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; justify-content: space-between; font-size: 12px; }
-  .dataset-meta { display: flex; flex-wrap: wrap; gap: 5px 16px; margin: 10px 0 20px; font-size: 11px; color: var(--font-light-color); }
-  .quality-checks { display: grid; gap: 11px; font-size: 12px; }
+  .dataset-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 10px 0 20px; font-size: 12px; color: var(--ink-secondary); }
+  .quality-checks { display: grid; gap: 10px; font-size: 12px; }
   .quality-checks li { display: flex; align-items: baseline; gap: 8px; }
-  .quality-checks span { color: #83e1b1; }
-  .light-theme & .quality-checks span { color: #186342; }
+  .quality-checks span { color: var(--status-ok); }
   .dashboard-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; }
-  .dashboard-heading > span { font-size: 10px; color: var(--font-light-color); }
+  .dashboard-heading > span { font-size: 11px; color: var(--ink-secondary); }
   .metric-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 14px 0 20px; }
-  .metric-grid > div { padding: 12px; border: 1px solid var(--border-color); border-radius: 11px; background: rgba(var(--primary-color-rgb), .07); }
-  .metric-grid dt { color: var(--font-light-color); font-size: 11px; }
-  .metric-grid dd { margin: 4px 0 0; font-size: clamp(19px, 4vw, 26px); font-weight: 700; letter-spacing: -.04em; }
-  .chart-columns { display: flex; gap: 9px; }
-  .chart-column { flex: 1; min-width: 0; display: grid; gap: 8px; text-align: center; color: var(--font-light-color); font-size: 9px; }
-  .bar-track { height: 90px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-color); }
-  .chart-bar { display: block; width: 100%; border-radius: 5px 5px 0 0; background: var(--gradient-primary); }
-  .dashboard-insight { margin-top: 14px; padding: 10px 12px; border-left: 2px solid var(--primary-color); background: rgba(var(--primary-color-rgb), .06); border-radius: 0 8px 8px 0; font-size: 11px; line-height: 1.6; color: var(--font-light-color); }
-  .chat-message { padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 11px; }
+  .metric-grid > div { padding: 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background-color: var(--surface-raised); }
+  .metric-grid dt { color: var(--ink-secondary); font-size: 11px; }
+  .metric-grid dd { margin: 4px 0 0; font-size: clamp(19px, 4vw, 26px); font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+  .chart-columns { display: flex; gap: 8px; }
+  .chart-column { flex: 1; min-width: 0; display: grid; gap: 8px; text-align: center; color: var(--ink-secondary); font-size: 11px; }
+  .bar-track { height: 90px; display: flex; align-items: flex-end; border-bottom: 1px solid var(--border-subtle); }
+  .chart-bar { display: block; width: 100%; border-radius: 4px 4px 0 0; background-color: var(--chart-bar); }
+  .chart-bar.is-highlight { background-color: var(--accent); }
+  .dashboard-insight { margin-top: 14px; padding: 12px; border: 1px solid var(--border-subtle); background-color: var(--surface-raised); border-radius: var(--radius-sm); font-size: 12px; line-height: 1.6; color: var(--ink-secondary); }
+  .chat-message { padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); }
   .chat-message p { font-size: 12px; line-height: 1.6; margin-top: 4px; }
-  .user-message { margin: 10px 0 8px 18px; background: rgba(var(--primary-color-rgb), .08); }
-  .assistant-message { margin-right: 18px; background: var(--background-dark-grey); }
-  .prediction-example { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-color); }
-  .learning-path { color: var(--font-light-color); font-size: 11px; margin: 8px 0 10px; }
-  .prediction-result { margin-top: 12px; padding: 12px; border-radius: 11px; border: 1px solid rgba(var(--primary-color-rgb), .35); color: var(--accent-on-surface); background: rgba(var(--primary-color-rgb), .09); font-size: 14px; font-weight: 700; }
+  .user-message { margin: 10px 0 8px 18px; background-color: var(--accent-soft); }
+  .assistant-message { margin-right: 18px; background-color: var(--surface-raised); }
+  .prediction-example { margin-top: 18px; padding-top: 12px; border-top: 1px solid var(--border-subtle); }
+  .learning-path { color: var(--ink-secondary); font-size: 12px; margin: 8px 0 10px; }
+  .prediction-result { margin-top: 12px; padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--accent-border); color: var(--accent-ink); background-color: var(--accent-soft); font-size: 14px; font-weight: 700; }
 `;

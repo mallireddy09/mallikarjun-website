@@ -1,5 +1,37 @@
 import { expect, test } from "@playwright/test";
 
+test("project data stays readable as the phone artwork gives way to a compact summary", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  const finance = page.locator('[data-preview="finance"]');
+  const flight = page.locator('[data-preview="rocket"]');
+  await expect(finance.locator(".metric-spent")).toHaveText("$1,440");
+  await expect(finance.locator(".metric-saved")).toHaveText("$1,760");
+  await expect(flight.locator(".flight-phase")).toHaveText("Ready for launch");
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const [width, zoom] of [[320, 100], [375, 100], [768, 100], [320, 200], [1440, 100]]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(size => { document.documentElement.style.fontSize = `${size}%`; }, zoom);
+    await expect(finance.locator(".phone-artwork")).toBeVisible({ visible: width === 1440 });
+    await expect(finance.locator(".finance-chart")).toBeVisible();
+    await expect(flight.locator(".rocket-rig")).toBeVisible();
+    const data = page.locator(".finance-summary strong, .expense-name, .flight-metrics strong");
+    const issues = await data.evaluateAll(nodes => {
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+      return nodes.filter(node => {
+        const box = node.getBoundingClientRect();
+        const preview = node.closest(".project-preview")!.getBoundingClientRect();
+        const minimum = node.matches("strong") ? rem : rem * 0.875;
+        return !box.height || parseFloat(getComputedStyle(node).fontSize) < minimum ||
+          node.scrollWidth > node.clientWidth + 1 || box.left < preview.left || box.right > preview.right + 1 ||
+          box.bottom > preview.bottom + 1 || box.right > innerWidth;
+      }).map(node => node.textContent);
+    });
+    expect(issues, `${width}px at ${zoom}%`).toEqual([]);
+  }
+});
+
 for (const theme of ["dark", "light"]) {
   test(`fixed tab amounts and proportional pie reconcile in ${theme} mode`, async ({ page }) => {
     const errors: string[] = [];
@@ -38,6 +70,8 @@ for (const theme of ["dark", "light"]) {
       expect(state.rows.reduce((sum, amount) => sum + amount, 0)).toBe(state.spent);
       expect(state.mix.reduce((sum, amount) => sum + amount, 0)).toBe(state.spent);
       expect(state.rows).toEqual(state.mix);
+      const amounts = await preview.locator(".expense-amount").allTextContents();
+      expect(amounts.map(text => Number(text.replace(/\D/g, "")))).toEqual(state.rows);
       state.angles.forEach((angle, i) => expect(angle / (Math.PI * 2)).toBeCloseTo(state.mix[i] / state.spent, 8));
       return state;
     };
@@ -67,8 +101,15 @@ for (const theme of ["dark", "light"]) {
       expect(current.angles).not.toEqual(previous.angles);
       await page.clock.fastForward(500);
       expect(await snapshot()).toEqual(current);
-      const offset = ["Friends", "Groups", "Activity"].indexOf(tab) * 48.3;
-      await expect.poll(() => preview.locator(".phone-nav-selection").evaluate(element => new DOMMatrix(getComputedStyle(element).transform).m41)).toBeCloseTo(offset, 1);
+      // A hidden SVG has no computed transform. On narrow cards the visible summary owns the tab label.
+      await expect(preview.locator(".finance-summary > strong")).toHaveText(tab);
+      if (await preview.locator(".phone-artwork").isVisible()) {
+        const offset = ["Friends", "Groups", "Activity"].indexOf(tab) * 48.3;
+        await expect.poll(() => preview.locator(".phone-nav-selection").evaluate(element => new DOMMatrix(getComputedStyle(element).transform).m41)).toBeCloseTo(offset, 1);
+      } else {
+        await expect(preview.locator(".expense-name")).toHaveText([...names]);
+        await expect(preview.locator(".expense-name").first()).toBeInViewport();
+      }
     }
     for (let frame = 0; frame < 6; frame++) {
       await reconciled();

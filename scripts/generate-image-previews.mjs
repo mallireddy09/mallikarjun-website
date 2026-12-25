@@ -9,7 +9,7 @@ const root = new URL("../", import.meta.url);
 
 const certificates = [
   "databricks_de", "fabric_ae", "fabric_de", "google_ada",
-  "google_ai", "google_cloud_pde", "google_da", "mongodb_python",
+  "google_ai", "google_cloud_pde", "google_da",
 ];
 const images = [
   ...certificates.map(name => [
@@ -17,8 +17,6 @@ const images = [
   ]),
   ["public/images/3d/spacex-pad-live.jpg", "public/images/3d/spacex-pad-live.webp", 1200, 82],
   ["public/images/3d/spacex-rocket-live.png", "public/images/3d/spacex-rocket-live.webp", 384, 88],
-  ["public/images/3d/profile-mallikarjun-3d.png", "public/images/3d/profile-mallikarjun-3d-small.webp", 160, 94],
-  ["public/images/3d/profile-mallikarjun-3d.png", "public/images/3d/profile-mallikarjun-3d.webp", 384, 94],
   ["public/images/3d/gitam-brand-clear.png", "public/images/3d/gitam-brand-clear.webp", 432, 94],
   ["src/img/arjun_image.jpg", "src/img/arjun_image-thumb.webp", 96, 90],
 ];

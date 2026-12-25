@@ -1,103 +1,103 @@
-import { publicAsset } from "../helper/publicAsset";
-import { useEffect, useState } from "react";
 import styled from "styled-components";
-import { ReactTyped as Typed } from "react-typed";
 import PrimaryButton from "../Components/PrimaryButton";
-import { PROFILE, HERO_ROLES, HERO_SUMMARY, PAST_IMPACT } from "../data/profile";
+import { PROFILE, HERO_ROLE, HERO_SUMMARY, PAST_IMPACT, RESUME_ICON, SOCIAL_LINKS } from "../data/profile";
 import ExternalLink from "../Components/ExternalLink";
 import ProfileLinkPreview from "../Components/ProfileLinkPreview";
-import { gradientText } from "../styles/shared";
 import CompanyImpactPreview from "../Components/CompanyImpactPreview";
 import LiveDataPipeline from "../Components/LiveDataPipeline";
-import useReducedMotion from "../hooks/useReducedMotion";
 import { DRAWER_MEDIA } from "../styles/media";
 
-const SOCIAL_LINKS = [
-  { key: "github", href: PROFILE.github, label: "GitHub", image: publicAsset("/images/3d/github-clear-3d.webp"), className: "icon i-github", preview: { kind: "github" as const, handle: "mallireddy09" } },
-  { key: "linkedin", href: PROFILE.linkedin, label: "LinkedIn", image: publicAsset("/images/3d/linkedin-brand-3d.webp"), className: "icon i-linkedin", preview: { kind: "linkedin" as const, handle: "mallireddy09" } },
-  { key: "twitter", href: PROFILE.twitter, label: "X (Twitter)", image: publicAsset("/images/3d/x-brand-3d.webp"), className: "icon", preview: { kind: "x" as const, handle: "@MalliReddy09" } },
-];
-
 export default function HomePage() {
-  const reducedMotion = useReducedMotion();
-  const [hasScrolled, setHasScrolled] = useState(() => window.scrollY > 24);
-  useEffect(() => {
-    const updateScroll = () => setHasScrolled(window.scrollY > 24);
-    updateScroll();
-    window.addEventListener("scroll", updateScroll, { passive: true });
-    return () => window.removeEventListener("scroll", updateScroll);
-  }, []);
-
   return <HomePageStyled>
     <div className="hero-content"><div className="typography">
       <div className="hero-main">
         <div className="hero-intro">
-          <h1><span className="greeting">Hi, I'm</span> <span className="myname gradient-text">{PROFILE.name}</span></h1>
-          <div className="hero-roles">
-            <span className="visually-hidden">{HERO_ROLES.join(", ")}</span>
-            <span aria-hidden="true">{reducedMotion ? <span className="typing">{HERO_ROLES[0]}</span> : <Typed strings={HERO_ROLES} typeSpeed={80} backSpeed={40} loop className="typing" />}</span>
-          </div>
+          <h1>{PROFILE.name}</h1>
+          <div className="hero-roles">{HERO_ROLE}</div>
           <p>{HERO_SUMMARY}</p>
           <div className="social">
-            <div className="hero-actions"><PrimaryButton title="Resume" showDownloadIcon iconOnly iconSrc={publicAsset("/images/3d/resume-clear-3d.webp")} preview={{ kind: "resume" }} /></div>
             <div className="icons">
               {SOCIAL_LINKS.map(({ key, href, label, image, className, preview }) => (
                 <ProfileLinkPreview key={key} label={label} href={href} {...preview}>
-                  <ExternalLink href={href} aria-label={label} className={className}><img className="social-art" src={image} alt="" width="48" height="48" /></ExternalLink>
+                  <ExternalLink href={href} aria-label={label} className={className}><img className="social-art" src={image} alt="" width="36" height="36" /></ExternalLink>
                 </ProfileLinkPreview>
               ))}
+            </div>
+            <div className="hero-actions">
+              <PrimaryButton title="Resume" iconSrc={RESUME_ICON} preview={{ kind: "resume" }} />
             </div>
           </div>
         </div>
         <LiveDataPipeline />
       </div>
       <div className="impact-bar" role="group" aria-label="Engineering impact at">
-        <span className="impact-label">ENGINEERING IMPACT AT:</span>
+        <span className="impact-label">Engineering impact at</span>
         <ul>{PAST_IMPACT.map(company => <li key={company.name}><CompanyImpactPreview company={company} /></li>)}</ul>
       </div>
     </div></div>
-    <div className={`scroll-indicator${hasScrolled ? " is-hidden" : ""}`} aria-hidden="true"><div className="mouse"><div className="wheel" /></div></div>
   </HomePageStyled>;
 }
 
 const HomePageStyled = styled.header`
-  width: 100%; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; position: relative; overflow: hidden;
-  .hero-main { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); align-items: end; gap: 28px; }
+  width: 100%; min-height: 100dvh; display: flex; align-items: center; position: relative; overflow: hidden;
+  .hero-main { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); align-items: stretch; gap: 32px; }
   .hero-intro { min-width: 0; }
-  .hero-art { position: absolute; right: 0; top: 0; width: calc((100% - 28px) * .45); max-width: 420px; height: 100%; }
-  .icons .social-art { display: block; width: 48px; height: 48px; object-fit: contain; }
-  @media(max-width: 700px) { .hero-main { grid-template-columns: minmax(0, 1fr); gap: 24px; } .hero-art { position: relative; right: auto; top: auto; width: min(100%, 360px); height: auto; aspect-ratio: 600 / 630; justify-self: center; } }
-  .typing { font-weight: 300; color: var(--primary-color); } .gradient-text { ${gradientText} }
-  .typography { position: relative; min-width: 0; max-width: 100%; margin: 0; line-height: 1.5; z-index: 1;
-    h1 { font-size: clamp(2.1rem, 3.7vw, 3.6rem); margin-bottom: 1rem; .greeting { display: block; font-size: 0.55em; font-weight: 500; color: var(--white-color); margin-bottom: 0.4rem; } }
-    .hero-roles { font-size: clamp(1.15rem, 2.5vw, 1.5rem); color: var(--white-color); font-weight: 600; margin-bottom: 1rem; }
-    p { max-width: min(100%, 470px); color: var(--font-light-color); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
-    .social { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; margin-top: 1.5rem;
-      .hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; } a { display: inline-flex; align-items: center; }
-      .icons { display: flex; align-items: center; gap: 0.5rem;
-        .icon { border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; width: 58px; height: 58px; border-radius: 50%; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); cursor: pointer; -webkit-tap-highlight-color: transparent;
-          &:hover { border-color: var(--primary-color); color: var(--primary-color); transform: translateY(-3px); box-shadow: 0 4px 12px rgba(var(--primary-color-rgb), 0.3); }
+  .hero-art { position: absolute; right: 0; top: 0; height: 100%; width: auto; aspect-ratio: 600 / 468; max-width: calc((100% - 32px) * 0.45); }
+  .icons .social-art { display: block; width: 32px; height: 32px; object-fit: contain; }
+  @media (max-width: 700px) {
+    .hero-main { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+    .hero-art { position: relative; right: auto; top: auto; width: min(100%, 360px); max-width: 100%; height: auto; aspect-ratio: 600 / 468; justify-self: center; }
+  }
+  .typography {
+    position: relative; min-width: 0; max-width: 100%; margin: 0; line-height: 1.5; z-index: 1;
+    h1 { font-size: clamp(2.25rem, 4.2vw, 3.75rem); margin-bottom: 12px; color: var(--ink-primary); }
+    .hero-roles {
+      font-size: clamp(1.15rem, 2.2vw, 1.5rem); color: var(--accent-ink); font-weight: 500; margin-bottom: 16px;
+      overflow-wrap: anywhere;
+    }
+    p { max-width: min(100%, 52ch); color: var(--ink-secondary); @media screen and (max-width: 502px) { font-size: 0.95rem; } }
+    .social {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px;
+      .hero-actions {
+        display: flex; flex-wrap: wrap; gap: 8px;
+        a {
+          gap: 10px; padding: 8px 18px 8px 12px;
+          border-color: var(--border-subtle); background-color: var(--surface-raised); color: var(--ink-primary);
+          img { width: 28px; height: 28px; }
+          &:hover, &:focus-visible { opacity: 1; border-color: var(--accent-border); background-color: var(--surface-accent-tint); color: var(--accent-ink); }
         }
       }
-      @media screen and (max-width: 480px) { gap: 0.65rem; }
-      .i-github:hover { border-color: var(--white-color); color: var(--white-color); } .i-linkedin:hover { border-color: #0077b5; color: #0077b5; box-shadow: 0 4px 12px rgba(0, 119, 181, 0.3); }
+      a { display: inline-flex; align-items: center; }
+      .icons {
+        display: flex; align-items: center; gap: 8px;
+        .icon {
+          border: 1px solid var(--border-subtle); background-color: var(--surface-raised);
+          display: flex; align-items: center; justify-content: center;
+          width: 48px; height: 48px; border-radius: var(--radius-md);
+          transition: border-color 0.2s var(--ease-out), background-color 0.2s var(--ease-out), color 0.2s var(--ease-out);
+          cursor: pointer; -webkit-tap-highlight-color: transparent;
+          &:hover { border-color: var(--accent-border); background-color: var(--surface-accent-tint); color: var(--accent-ink); }
+          &:active { transform: scale(0.96); }
+        }
+      }
+      @media screen and (max-width: 480px) { gap: 8px; }
     }
   }
-  .hero-content { width: min(100%, 1400px); margin: 0 auto; padding: calc(var(--fixed-chrome) + 1rem) 3rem 2rem; position: relative; z-index: 1; }
-  .impact-bar { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border-color);
-    .impact-company { display: inline-flex; align-items: center; gap: .45rem; transition: transform .4s cubic-bezier(.16, 1, .3, 1); } li:hover .impact-company { transform: translateY(-3px); }
-    @media(prefers-reduced-motion: reduce) { .impact-company { transition: none; } li:hover .impact-company { transform: none; } }
-    .impact-label { font-size: 0.65rem; letter-spacing: 0.12em; color: var(--font-light-color); }
-    ul { display: flex; flex-wrap: wrap; gap: 0.45rem 0.75rem; margin-top: 0.4rem; color: var(--white-color); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; li { display: inline-flex; align-items: center; gap: 0.45rem; &:not(:last-child)::after { content: "·"; margin-left: 0.75rem; color: var(--primary-color); } } }
+  .hero-content { width: min(100%, var(--content-max-width)); margin: 0 auto; padding: calc(var(--fixed-chrome) + 1rem) 3rem 2rem; position: relative; z-index: 1; }
+  .impact-bar {
+    margin-top: 36px; padding-top: 16px; border-top: 1px solid var(--border-subtle);
+    .impact-label { display: block; font-size: 0.8125rem; font-weight: 500; color: var(--ink-secondary); }
+    ul {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 8px;
+      color: var(--ink-primary); font-size: 0.875rem; font-weight: 600;
+      li { display: inline-flex; align-items: center; }
+    }
   }
   @media screen and (max-width: 1000px) { .hero-content { padding: calc(var(--fixed-chrome) + 1rem) 1.75rem 2.5rem; } }
   @media screen and (max-width: 480px) { .hero-content { padding: calc(var(--fixed-chrome) + 0.75rem) 1rem 2rem; } }
-  @media(min-width: 701px) { .hero-content { padding-left: clamp(20px, 3vw, 48px); padding-right: clamp(20px, 3vw, 48px); } }
-  .scroll-indicator { opacity: 1; transition: opacity .2s ease; pointer-events: none; &.is-hidden { opacity: 0; } position: absolute; bottom: 2rem; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; animation: bounce 2s ease-in-out infinite;
-    .mouse { width: 26px; height: 40px; border: 2px solid var(--border-color); border-radius: 13px; position: relative; .wheel { width: 4px; height: 8px; background: var(--primary-color); border-radius: 2px; position: absolute; top: 6px; left: 50%; transform: translateX(-50%); animation: scroll-wheel 2s ease-in-out infinite; } }
+  @media (min-width: 701px) { .hero-content { padding-left: clamp(20px, 3vw, 48px); padding-right: clamp(20px, 3vw, 48px); } }
+  @media ${DRAWER_MEDIA} { height: auto; min-height: 0; }
+  @media (prefers-reduced-motion: reduce) {
+    .typography .social .icons .icon { transition: none; &:active { transform: none; } }
   }
-  @media ${DRAWER_MEDIA} { height: auto; min-height: 0; .scroll-indicator { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .scroll-indicator, .scroll-indicator .mouse .wheel { animation: none; } }
-  @keyframes bounce { 0%, 100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(8px); } }
-  @keyframes scroll-wheel { 0% { opacity: 1; top: 6px; } 100% { opacity: 0; top: 20px; } }
 `;

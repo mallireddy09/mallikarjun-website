@@ -1,17 +1,15 @@
 import { renderHook } from "@testing-library/react";
 import { vi } from "vitest";
-import useReducedMotion, { MotionPaused } from "./useReducedMotion";
+import useReducedMotion from "./useReducedMotion";
 
 afterEach(() => vi.unstubAllGlobals());
 
-test.each([[false, false], [true, false], [false, true], [true, true]])(
-  "OS reduced motion (%s) cannot be overridden by the site switch (%s)",
-  (system, manual) => {
+test.each([false, true])(
+  "reflects the OS prefers-reduced-motion media query (%s)",
+  system => {
     vi.stubGlobal("matchMedia", () => ({ matches: system, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
-    const { result } = renderHook(useReducedMotion, {
-      wrapper: ({ children }) => <MotionPaused value={manual}>{children}</MotionPaused>,
-    });
-    expect(result.current).toBe(system || manual);
+    const { result } = renderHook(useReducedMotion);
+    expect(result.current).toBe(system);
   },
 );
 

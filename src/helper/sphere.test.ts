@@ -155,15 +155,6 @@ test("an initially off-screen sphere does not start an animation loop", () => {
   expect(frames.size).toBe(1);
 });
 
-test("the site motion switch keeps a static sphere even if the OS permits motion", () => {
-  cleanup = initSkillSphere(true);
-  expect(context.fill).toHaveBeenCalled();
-  expect(frames.size).toBe(0);
-  move(200, 200);
-  intersect(true);
-  expect(frames.size).toBe(0);
-});
-
 test("reduced motion draws a static sphere and responds to preference changes", () => {
   motion.matches = true;
   cleanup = initSkillSphere();

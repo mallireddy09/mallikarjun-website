@@ -12,7 +12,7 @@ test('the resume preview link follows the router basename and navigates without 
         return <output aria-label="Current path">{useLocation().pathname}</output>;
     }
     render(<MemoryRouter basename="/portfolio" initialEntries={["/portfolio/"]}>
-        <PrimaryButton title="Resume" iconOnly preview={{ kind: "resume" }} />
+        <PrimaryButton title="Resume" preview={{ kind: "resume" }} />
         <CurrentPath />
     </MemoryRouter>);
     const link = screen.getByRole('link', { name: 'Resume' });

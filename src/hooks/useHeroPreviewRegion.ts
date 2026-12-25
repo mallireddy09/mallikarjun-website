@@ -2,6 +2,14 @@ import { useLayoutEffect, useState } from "react";
 
 export interface HeroPreviewRegion { left: number; top: number; width: number; height: number; }
 
+const VIEWPORT_MARGIN = 16;
+const TRIGGER_GAP = 12;
+const ICON_GAP = 24;
+const DIAGRAM_GAP = 20;
+const MIN_PREVIEW_WIDTH = 180;
+const MIN_PREVIEW_HEIGHT = 100;
+const MIN_ABOVE_HEIGHT = 140;
+
 export function computeHeroPreviewRegion(
   viewport: { width: number; height: number },
   text: Pick<DOMRectReadOnly, "left" | "right">,
@@ -10,30 +18,48 @@ export function computeHeroPreviewRegion(
     diagramLeft?: number;
     impactBottom?: number;
     sidebarRight?: number;
+    headerBottom?: number;
     trigger?: Pick<DOMRectReadOnly, "left" | "right" | "top" | "bottom"> | null;
-  } = {}
+  } = {},
 ): HeroPreviewRegion | null {
-  const { width: W, height: H } = viewport;
-  const sidebarEdge = options.sidebarRight !== undefined ? options.sidebarRight + 16 : 16;
-  const left = Math.max(16, text.left, sidebarEdge);
-  const right = Math.min(W - 16, text.right, options.diagramLeft !== undefined && options.diagramLeft > text.left + 100 ? options.diagramLeft - 20 : W - 16);
-  const aboveBottom = Math.min(H - 16, icons.top - 24);
-  const belowTop = Math.max(16, icons.bottom + 24, (options.impactBottom ?? icons.bottom) + 24);
-  const top = aboveBottom - 16 >= 140 ? 16 : belowTop;
-  const bottom = top === 16 ? aboveBottom : H - 16;
-  let next: HeroPreviewRegion | null = right - left >= 180 && bottom - top >= 100
-    ? { left, top, width: right - left, height: bottom - top }
-    : (W - 32 >= 180 && H - 32 >= 100 ? { left: 16, top: 16, width: W - 32, height: H - 32 } : null);
+  const { width, height } = viewport;
+  const minTop = options.headerBottom !== undefined ? Math.max(VIEWPORT_MARGIN, options.headerBottom + TRIGGER_GAP) : VIEWPORT_MARGIN;
+  const sidebarEdge = options.sidebarRight !== undefined ? options.sidebarRight + VIEWPORT_MARGIN : VIEWPORT_MARGIN;
+  const left = Math.max(VIEWPORT_MARGIN, text.left, sidebarEdge);
+  const diagramRight = options.diagramLeft !== undefined && options.diagramLeft > text.left + 100
+    ? options.diagramLeft - DIAGRAM_GAP
+    : width - VIEWPORT_MARGIN;
+  const right = Math.min(width - VIEWPORT_MARGIN, text.right, diagramRight);
+  const aboveBottom = Math.min(height - VIEWPORT_MARGIN, icons.top - ICON_GAP);
+  const belowTop = Math.max(minTop, icons.bottom + ICON_GAP, (options.impactBottom ?? icons.bottom) + ICON_GAP);
+  const placeAbove = aboveBottom - minTop >= MIN_ABOVE_HEIGHT;
+  const top = placeAbove ? minTop : belowTop;
+  const bottom = placeAbove ? aboveBottom : height - VIEWPORT_MARGIN;
+
+  let next: HeroPreviewRegion | null = null;
+  if (right - left >= MIN_PREVIEW_WIDTH && bottom - top >= MIN_PREVIEW_HEIGHT) {
+    next = { left, top, width: right - left, height: bottom - top };
+  } else if (width - VIEWPORT_MARGIN * 2 >= MIN_PREVIEW_WIDTH && height - minTop - VIEWPORT_MARGIN >= MIN_PREVIEW_HEIGHT) {
+    next = { left: VIEWPORT_MARGIN, top: minTop, width: width - VIEWPORT_MARGIN * 2, height: height - minTop - VIEWPORT_MARGIN };
+  }
+
   if (next && options.trigger) {
     const target = options.trigger;
-    if (target.bottom <= 16 || target.top >= H - 16 || target.right <= next.left || target.left >= W - 16) {
+    const offscreen = target.bottom <= minTop || target.top >= height - VIEWPORT_MARGIN
+      || target.right <= next.left || target.left >= width - VIEWPORT_MARGIN;
+    if (offscreen) {
       next = null;
-    } else if (next.left < target.right + 12 && next.left + next.width > target.left - 12 && next.top < target.bottom + 12 && next.top + next.height > target.top - 12) {
-      const above = { left: next.left, top: 16, width: next.width, height: Math.min(H - 16, target.top - 12) - 16 };
-      const splitBelowTop = Math.max(16, target.bottom + 12);
-      const below = { left: next.left, top: splitBelowTop, width: next.width, height: H - 16 - splitBelowTop };
+    } else if (
+      next.left < target.right + TRIGGER_GAP
+      && next.left + next.width > target.left - TRIGGER_GAP
+      && next.top < target.bottom + TRIGGER_GAP
+      && next.top + next.height > target.top - TRIGGER_GAP
+    ) {
+      const above = { left: next.left, top: minTop, width: next.width, height: Math.min(height - VIEWPORT_MARGIN, target.top - TRIGGER_GAP) - minTop };
+      const splitBelowTop = Math.max(minTop, target.bottom + TRIGGER_GAP);
+      const below = { left: next.left, top: splitBelowTop, width: next.width, height: height - VIEWPORT_MARGIN - splitBelowTop };
       next = above.height >= below.height ? above : below;
-      if (next.width < 180 || next.height < 100) next = null;
+      if (next.width < MIN_PREVIEW_WIDTH || next.height < MIN_PREVIEW_HEIGHT) next = null;
     }
   }
   return next;
@@ -47,7 +73,10 @@ export default function useHeroPreviewRegion(active: boolean, trigger?: Element 
     const social = document.querySelector<HTMLElement>(".hero-intro .social");
     if (!intro || !social) { setRegion(null); return; }
     const update = () => {
-      const sidebar = document.getElementById("site-sidebar");
+      const nav = document.getElementById("site-nav");
+      const navVisible = nav?.getAttribute("aria-hidden") === "false";
+      const navRect = navVisible ? nav.getBoundingClientRect() : undefined;
+      const isTopBar = Boolean(navVisible && nav.classList.contains("site-topbar"));
       const next = computeHeroPreviewRegion(
         { width: innerWidth, height: innerHeight },
         intro.getBoundingClientRect(),
@@ -55,9 +84,10 @@ export default function useHeroPreviewRegion(active: boolean, trigger?: Element 
         {
           diagramLeft: document.querySelector(".hero-art")?.getBoundingClientRect().left,
           impactBottom: document.querySelector(".impact-bar")?.getBoundingClientRect().bottom,
-          sidebarRight: sidebar?.getAttribute("aria-hidden") === "false" ? sidebar.getBoundingClientRect().right : undefined,
+          headerBottom: isTopBar && navRect ? navRect.bottom : undefined,
+          sidebarRight: !isTopBar && navRect ? navRect.right : undefined,
           trigger: trigger?.getBoundingClientRect(),
-        }
+        },
       );
       setRegion(current => (
         current?.left === next?.left && current?.top === next?.top && current?.width === next?.width && current?.height === next?.height
