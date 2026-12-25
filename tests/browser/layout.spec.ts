@@ -1,7 +1,8 @@
 import { expect, test } from "@playwright/test";
 import { prepareClipboard } from "./clipboard";
 
-const sections = ["home", "about", "experience", "projects", "skills", "certifications", "education", "contact"];
+const sections = ["home", "about", "experience", "skills", "projects", "credentials", "contact"];
+const navSections = sections.filter(id => id !== "home");
 const themeWidths = [320, 375, 390, 430, 768, 1024, 1440, 1920];
 const breakpointWidths = [400, 401, 480, 481, 650, 651, 800, 801, 900, 1200, 1201];
 
@@ -12,11 +13,12 @@ for (const width of [...themeWidths, ...breakpointWidths]) {
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("./");
     if (theme === "light") await page.getByRole("button", { name: "Toggle theme" }).click();
-    await expect(page.locator("html")).toHaveClass(`${theme}-theme`);
+    await expect(page.locator("html")).toContainClass(`${theme}-theme`);
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator(".portfolio-section")).toHaveCount(sections.length);
     expect(await page.locator(".portfolio-section").evaluateAll(nodes => nodes.map(node => node.id))).toEqual(sections);
-    expect(await page.locator("#site-sidebar .nav-items a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")?.slice(1)))).toEqual(sections);
+    await expect(page.locator("#site-nav .brand-mark-link")).toHaveAttribute("href", "#home");
+    expect(await page.locator("#site-nav .nav-items a").evaluateAll(nodes => nodes.map(node => node.getAttribute("href")?.slice(1)))).toEqual(navSections);
     for (const section of sections) {
       await page.locator(`#${section}`).scrollIntoViewIfNeeded();
       await expect(page.locator(`#${section}`).getByRole("heading").first()).toBeVisible();
@@ -74,7 +76,7 @@ test("double-size text leaves headings and experience dates readable on narrow s
   for (const width of [320, 375, 390, 430]) {
     await page.setViewportSize({ width, height: 640 });
     const issues = await page.evaluate(() => {
-      const clipped = [...document.querySelectorAll<HTMLElement>("h1, #certifications h2, .highlights-card :is(h4, p), #experience :is(h3, h4, p, button)")].some(el =>
+      const clipped = [...document.querySelectorAll<HTMLElement>("h1, #credentials h2, .highlights-card :is(h4, p), #experience :is(h3, h4, p, button)")].some(el =>
         el.checkVisibility() && (el.scrollWidth > el.clientWidth + 1 || el.getBoundingClientRect().right > innerWidth + 1));
       const overlap = [...document.querySelectorAll("#experience .timeline-heading")].some(row => {
         const name = row.querySelector(".timeline-name")!.getBoundingClientRect();
@@ -88,12 +90,12 @@ test("double-size text leaves headings and experience dates readable on narrow s
 });
 
 test("enlarged desktop text keeps Skills selected and the stage labels clear of arrows", async ({ page, isMobile }) => {
-  test.skip(isMobile, "Requires the docked desktop sidebar");
+  test.skip(isMobile, "Requires the horizontal desktop navigation bar");
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 1201, height: 900 });
   await page.goto("./");
   await page.evaluate(() => { document.documentElement.style.fontSize = "200%"; });
-  const skills = page.locator('#site-sidebar a[href="#skills"]');
+  const skills = page.locator('#site-nav a[href="#skills"]');
   await skills.click();
   await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   await expect(skills).toHaveAttribute("aria-current", "location");
@@ -122,54 +124,74 @@ test("the resume toolbar fits a narrow screen with double-size text", async ({ p
   }
 });
 
-test("all navigation links, drawer keyboard behavior, and theme switching", async ({ page }) => {
+test("all navigation links, horizontal desktop bar, mobile drawer keyboard behavior, and theme switching", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
+  if (!isMobile) {
+    const geometry = await page.locator("#site-nav").evaluate(bar => {
+      const box = bar.getBoundingClientRect();
+      const links = [...bar.querySelectorAll<HTMLElement>(".nav-items a")].map(a => a.getBoundingClientRect());
+      const sameRow = links.every(rect => Math.abs(rect.top - links[0].top) <= 2);
+      const increasingX = links.every((rect, i) => i === 0 || rect.left >= links[i - 1].right - 1);
+      return { width: box.width, height: box.height, sameRow, increasingX };
+    });
+    expect(geometry.width).toBeGreaterThan(geometry.height);
+    expect(geometry.sameRow).toBe(true);
+    expect(geometry.increasingX).toBe(true);
+  }
   for (const id of sections) {
-    // Reveal the floating menu before opening it after navigating down the page.
-    if (await page.locator(".site-controls").evaluate(element => element.classList.contains("is-hidden"))) {
+    // Reveal the floating menu before opening it after navigating down the page on mobile.
+    const controls = page.locator(".site-controls");
+    if (await controls.count() && await controls.evaluate(element => element.classList.contains("is-hidden"))) {
       await page.evaluate(() => window.scrollBy(0, -96));
       await expect(page.locator(".ham-burger-menu")).toHaveCSS("opacity", "1");
     }
     const open = page.getByRole("button", { name: "Open menu", exact: true });
     if (await open.isVisible()) await open.click();
-    await page.locator(`#site-sidebar .nav-items a[href="#${id}"]`).click();
+    const link = id === "home"
+      ? page.locator("#site-nav .brand-mark-link")
+      : page.locator(`#site-nav .nav-items a[href="#${id}"]`);
+    await link.click();
     await expect(page).toHaveURL(new RegExp(`#${id}$`));
     await expect(page.locator(`#${id}`)).toBeInViewport();
   }
-  await page.evaluate(() => window.scrollBy(0, -96));
-  await expect(page.locator(".theme-toggle-btn")).toHaveCSS("opacity", "1");
+  if (isMobile) {
+    await page.evaluate(() => window.scrollBy(0, -96));
+    await expect(page.locator(".theme-toggle-btn")).toHaveCSS("opacity", "1");
+  }
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(page.locator("html")).toHaveClass("light-theme");
+  await expect(page.locator("html")).toContainClass("light-theme");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(248, 249, 252)");
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(page.locator("html")).toHaveClass("dark-theme");
+  await expect(page.locator("html")).toContainClass("dark-theme");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(10, 10, 15)");
   const open = page.getByRole("button", { name: "Open menu", exact: true });
-  if (await open.isVisible()) await open.click();
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("inert", "");
-  await expect(page.getByRole("button", { name: "Open menu", exact: true })).toBeFocused();
+  if (await open.isVisible()) {
+    await open.click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#site-nav")).toHaveAttribute("inert", "");
+    await expect(open).toBeFocused();
+  }
 });
 
-test("Education stays selected when a tall viewport clamps the scroll jump", async ({ page, isMobile }) => {
+test("Credentials stays selected when a tall viewport clamps the scroll jump", async ({ page, isMobile }) => {
   test.skip(isMobile);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
-  const height = await page.locator("#education").evaluate(section =>
+  const height = await page.locator("#credentials").evaluate(section =>
     Math.ceil(document.documentElement.scrollHeight - (section.getBoundingClientRect().top + scrollY) +
       parseFloat(getComputedStyle(section).scrollMarginTop) + 60),
   );
   await page.setViewportSize({ width: 1440, height });
 
-  const education = page.locator('#site-sidebar a[href="#education"]');
-  await education.click();
-  await expect(page).toHaveURL(/#education$/);
+  const credentials = page.locator('#site-nav a[href="#credentials"]');
+  await credentials.click();
+  await expect(page).toHaveURL(/#credentials$/);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight - innerHeight - scrollY)).toBeLessThanOrEqual(1);
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-  await expect(education).toHaveAttribute("aria-current", "location");
+  await expect(credentials).toHaveAttribute("aria-current", "location");
 });
 
 test("short portrait and landscape screens keep lower menu links reachable", async ({ page }, testInfo) => {
@@ -178,18 +200,18 @@ test("short portrait and landscape screens keep lower menu links reachable", asy
     await page.setViewportSize(viewport);
     await page.goto("./");
     await page.getByRole("button", { name: "Open menu", exact: true }).click();
-    const contactLink = page.locator('#site-sidebar .nav-items a[href="#contact"]');
+    const contactLink = page.locator('#site-nav .nav-items a[href="#contact"]');
     await contactLink.scrollIntoViewIfNeeded();
     await expect(contactLink).toBeInViewport();
     await page.screenshot({ path: testInfo.outputPath(`menu-${viewport.width}-${viewport.height}.png`), scale: "css" });
     await contactLink.click();
     await expect(page.locator("#contact")).toBeInViewport();
-    await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
+    await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "true");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(viewport.width);
   }
 });
 
-test("project filters, pipeline keyboard tabs, skill expansion, and copy email", async ({ page, context, browserName }) => {
+test("project filters, pipeline keyboard tabs, skill links, and copy email", async ({ page, context, browserName }) => {
   await prepareClipboard(context, browserName);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
@@ -212,13 +234,8 @@ test("project filters, pipeline keyboard tabs, skill expansion, and copy email",
   await expect(tabs.first()).toBeFocused();
   await page.keyboard.press("ArrowLeft");
   await expect(tabs.last()).toBeFocused();
-  for (const detail of await page.locator("#skills details").all()) {
-    await detail.locator("summary").click();
-    await expect(detail).toHaveAttribute("open", "");
-    await expect(detail.locator(".skill-links a").first()).toBeVisible();
-    await detail.locator("summary").click();
-    await expect(detail).not.toHaveAttribute("open", "");
-  }
+  await expect(page.locator("#skills .skill-matrix a:visible")).toHaveCount(38);
+  await expect(page.locator("#skills summary")).toHaveCount(0);
   await page.getByRole("button", { name: "Copy email", exact: true }).click();
   await expect(page.getByRole("button", { name: "Email copied" })).toBeVisible();
   const address = await page.locator('a[href^="mailto:"]').getAttribute("href");
@@ -229,12 +246,14 @@ test("layout survives desktop-to-phone resize and back", async ({ page, isMobile
   test.skip(isMobile);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("./");
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#site-nav")).toHaveClass(/site-topbar/);
   await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
+  await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "true");
   await page.getByRole("button", { name: "Open menu", exact: true }).click();
   await expect(page.locator("body")).toHaveClass("nav-open");
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect(page.locator("body")).not.toHaveClass("nav-open");
-  await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "false");
+  await expect(page.locator("#site-nav")).toHaveClass(/site-topbar/);
 });

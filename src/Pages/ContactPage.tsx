@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { Link as RouterLink, useInRouterContext } from "react-router-dom";
 import styled from "styled-components";
-import ContentCopyOutlinedIcon from "@mui/icons-material/ContentCopyOutlined";
-import DoneRoundedIcon from "@mui/icons-material/DoneRounded";
-import { MainLayout, lightLiquidGlass } from "../styles/shared";
-import { PROFILE } from "../data/profile";
+import ExternalLink from "../Components/ExternalLink";
+import { CheckIcon, CopyIcon } from "../Components/ui/Icons";
+import { MainLayout } from "../styles/shared";
+import { PROFILE, RESUME_ICON, SOCIAL_LINKS } from "../data/profile";
 
 export default function ContactPage() {
+  const inRouter = useInRouterContext();
   const [copiedAt, setCopiedAt] = useState<number | null>(null);
   const copied = copiedAt !== null;
   const copyLabel = copied ? "Email copied" : "Copy email";
@@ -37,17 +39,37 @@ export default function ContactPage() {
     <MainLayout>
       <ContactPageStyled>
         <div className="contact-banner">
-          <h2>Let’s build<br />something useful.</h2>
-          <div className="contact-bottom">
-            <p>Have a data challenge, an idea,<br />or a good question? Let’s talk.</p>
-            <div className="contact-actions">
-              <a className="say-hello" href={`mailto:${PROFILE.email}`}>Say hello <span aria-hidden="true">→</span></a>
-              <button type="button" className={`copy-email${copied ? " is-copied" : ""}`} onClick={copyEmail} aria-label={copyLabel} title={copyLabel}>
-                {copied ? <DoneRoundedIcon aria-hidden="true" /> : <ContentCopyOutlinedIcon aria-hidden="true" />}
-              </button>
-            </div>
+          <h2>Let’s build something useful</h2>
+          <p className="contact-subtitle">Have a data challenge, an idea, or a good question? Let’s talk.</p>
+          <div className="contact-email-row">
+            <a className="contact-email-link" href={`mailto:${PROFILE.email}`}>
+              {PROFILE.email}
+            </a>
+            <button type="button" className={`copy-email${copied ? " is-copied" : ""}`} onClick={copyEmail} aria-label={copyLabel} title={copyLabel}>
+              {copied ? <CheckIcon width="20" height="20" /> : <CopyIcon width="20" height="20" />}
+            </button>
           </div>
           <p className={`copy-status${copyError ? "" : " visually-hidden"}`} role="status">{copyError ? `You can email me at ${PROFILE.email}` : copied ? "Email address copied to clipboard." : ""}</p>
+          <div className="contact-links">
+            <div className="contact-socials">
+              {SOCIAL_LINKS.map(({ key, href, label, image }) => (
+                <ExternalLink key={key} href={href} aria-label={label} className="contact-social-link">
+                  <img className="contact-link-art" src={image} alt="" width="32" height="32" decoding="async" />
+                </ExternalLink>
+              ))}
+            </div>
+            {inRouter ? (
+              <RouterLink className="contact-resume" to={PROFILE.resume}>
+                <img className="contact-link-art" src={RESUME_ICON} alt="" width="28" height="28" decoding="async" />
+                <span>Resume</span>
+              </RouterLink>
+            ) : (
+              <a className="contact-resume" href={PROFILE.resume}>
+                <img className="contact-link-art" src={RESUME_ICON} alt="" width="28" height="28" decoding="async" />
+                <span>Resume</span>
+              </a>
+            )}
+          </div>
         </div>
       </ContactPageStyled>
     </MainLayout>
@@ -55,43 +77,118 @@ export default function ContactPage() {
 }
 
 const ContactPageStyled = styled.section`
-  .contact-banner { ${lightLiquidGlass} color: #090d15; padding: clamp(24px, 3.5vw, 48px); border-radius: 24px; }
-  .contact-banner h2 { color: #090d15; font-size: clamp(30px, 5.4vw, 80px); font-weight: 700; line-height: 1.08; letter-spacing: -.055em; }
-  .contact-bottom { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 28px; margin-top: 40px; }
-  .contact-bottom p { font-size: clamp(18px, 1.7vw, 24px); line-height: 1.5; }
-  .contact-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-  .say-hello { display: inline-flex; align-items: center; gap: 24px; padding: 10px 10px 10px 26px; background: linear-gradient(135deg, #183858, #090d15); border: 1px solid rgba(191, 226, 255, .3); box-shadow: inset 0 1px 0 rgba(225, 244, 255, .2); color: #a6cdff; border-radius: 100px; font-weight: 600; }
-  .say-hello span { display: grid; place-items: center; width: 46px; height: 46px; background: #19263b; color: #74acff; border-radius: 50%; font-size: 32px; animation: hello-arrow-nudge 3s ease-in-out infinite; }
-  .say-hello:hover span, .say-hello:focus-visible span { animation-duration: 1.5s; }
-  @keyframes hello-arrow-nudge { 0%, 60%, 100% { transform: translateX(0); } 72%, 88% { transform: translateX(4px); } 80% { transform: translateX(0); } }
-  .copy-email { display: grid; place-items: center; width: 66px; height: 66px; flex: 0 0 66px; background: rgba(240, 249, 255, .3); border: 2px solid rgba(27, 83, 146, .24); border-radius: 50%; color: #090d15; cursor: pointer; }
-  .copy-email svg { width: 26px; height: 26px; }
-  .copy-email:hover, .copy-email.is-copied { background: linear-gradient(135deg, rgba(240, 251, 255, .9), rgba(139, 198, 255, .7)); color: #123c66; box-shadow: inset 0 1px 0 #fff, 0 6px 18px rgba(38, 125, 246, .2); }
-  .say-hello:active, .copy-email:active { box-shadow: inset 0 1px 0 rgba(235, 250, 255, .5), 0 6px 20px rgba(38, 125, 246, .25); }
-  .contact-banner :focus-visible { outline-color: #090d15; outline-offset: 5px; }
-  .say-hello, .copy-email { transition: transform .2s; }
-  .say-hello:hover, .copy-email:hover { transform: translateY(-3px); }
-  .copy-status:not(.visually-hidden) { font-size: 14px; margin-top: 14px; overflow-wrap: anywhere; }
-  .dark-theme & {
-    .contact-banner {
-      background: var(--background-dark-grey);
-      border-color: var(--border-color);
-      box-shadow: none;
-      color: var(--font-light-color);
-    }
-    .contact-banner h2 { color: var(--white-color); }
-    .copy-email {
-      background: var(--background-dark-color);
-      border-color: var(--border-color);
-      color: var(--white-color);
-    }
-    .copy-email:hover, .copy-email:focus-visible, .copy-email.is-copied {
-      background: var(--background-light-color-2);
-      border-color: var(--primary-color);
-      color: var(--primary-color);
-      box-shadow: none;
-    }
-    .contact-banner :focus-visible { outline-color: var(--primary-color); }
+  .contact-banner {
+    background-color: var(--surface-banner);
+    border: 1px solid var(--border-subtle);
+    color: var(--ink-secondary);
+    padding: clamp(24px, 3.5vw, 44px);
+    border-radius: var(--radius-xl);
   }
-  @media(prefers-reduced-motion: reduce) { .say-hello, .copy-email { transition: none; } .say-hello span { animation: none; } .say-hello:hover, .copy-email:hover { transform: none; } }
+  .contact-banner h2 {
+    color: var(--ink-on-banner);
+    font-size: clamp(1.75rem, 3.6vw, 3.25rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    text-wrap: normal;
+  }
+  .contact-subtitle {
+    margin-top: 12px;
+    font-size: clamp(0.98rem, 1.35vw, 1.1875rem);
+    line-height: 1.5;
+    color: var(--ink-secondary);
+    text-wrap: normal;
+  }
+  .contact-email-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+  }
+  .contact-email-link,
+  .copy-email,
+  .contact-resume,
+  .contact-social-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    background-color: var(--surface-canvas);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    color: var(--ink-primary);
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), color 0.2s var(--ease-out), transform 0.15s var(--ease-out);
+  }
+  .contact-email-link {
+    max-width: 100%;
+    padding: 10px 18px;
+    font-size: clamp(0.9375rem, 1.2vw, 1.0625rem);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .copy-email {
+    width: 48px;
+    height: 48px;
+    flex: 0 0 48px;
+    cursor: pointer;
+  }
+  .contact-email-link:hover,
+  .contact-email-link:focus-visible,
+  .copy-email:hover,
+  .copy-email:focus-visible,
+  .copy-email.is-copied,
+  .contact-resume:hover,
+  .contact-resume:focus-visible,
+  .contact-social-link:hover,
+  .contact-social-link:focus-visible {
+    background-color: var(--surface-accent-tint);
+    border-color: var(--accent-border);
+    color: var(--accent-ink);
+  }
+  .contact-email-link:active,
+  .copy-email:active,
+  .contact-resume:active,
+  .contact-social-link:active {
+    transform: scale(0.97);
+  }
+  .contact-banner :focus-visible { outline-color: var(--accent); outline-offset: 4px; }
+  .copy-status:not(.visually-hidden) { font-size: 0.875rem; margin-top: 12px; overflow-wrap: break-word; }
+  .contact-links {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-subtle);
+  }
+  .contact-socials {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .contact-resume {
+    gap: 10px;
+    padding: 8px 18px 8px 12px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    span { color: inherit; }
+  }
+  .contact-social-link {
+    width: 48px;
+    height: 48px;
+  }
+  .contact-link-art {
+    display: block;
+    object-fit: contain;
+  }
+  .contact-resume .contact-link-art { width: 28px; height: 28px; }
+  .contact-social-link .contact-link-art { width: 32px; height: 32px; }
+  @media (prefers-reduced-motion: reduce) {
+    .contact-email-link, .copy-email, .contact-resume, .contact-social-link { transition: none; }
+    .contact-email-link:active, .copy-email:active, .contact-resume:active, .contact-social-link:active { transform: none; }
+  }
 `;

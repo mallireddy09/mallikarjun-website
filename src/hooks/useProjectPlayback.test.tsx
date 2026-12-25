@@ -2,20 +2,17 @@ import { act, renderHook } from "@testing-library/react";
 import { useLayoutEffect } from "react";
 import { vi } from "vitest";
 import useProjectPlayback from "./useProjectPlayback";
-import { MotionPaused } from "./useReducedMotion";
 
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
-test("a site motion override prevents a visible project from starting", () => {
+test("OS reduced motion prevents a visible project from starting", () => {
   let visibility!: IntersectionObserverCallback;
   vi.stubGlobal("IntersectionObserver", class {
     constructor(callback: IntersectionObserverCallback) { visibility = callback; }
     observe() {} disconnect() {}
   });
-  vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  const { result } = renderHook(() => useProjectPlayback(), {
-    wrapper: ({ children }) => <MotionPaused value={true}>{children}</MotionPaused>,
-  });
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }));
+  const { result } = renderHook(() => useProjectPlayback());
   act(() => visibility([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver));
   expect(result.current.running).toBe(false);
   expect(result.current.time).toBe(0);

@@ -12,7 +12,7 @@ test("an unavailable decorative chunk does not prevent interaction with the port
   await expect(page.locator("#tsparticles canvas")).toHaveCount(0);
   await expect(page.locator("main h1")).toBeVisible();
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(page.locator("html")).toHaveClass("light-theme");
+  await expect(page.locator("html")).toContainClass("light-theme");
   expect(errors).toEqual([]);
 });
 

@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import useMediaQuery from "@mui/material/useMediaQuery";
+import useMediaQuery from "../hooks/useMediaQuery";
 import { loadBasic } from "@tsparticles/basic";
 import type { Engine } from "@tsparticles/engine";
 import { loadExternalRepulseInteraction } from "@tsparticles/interaction-external-repulse";

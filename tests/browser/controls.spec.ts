@@ -1,38 +1,30 @@
 import { expect, test } from "@playwright/test";
 
-test("light-theme controls hide after switching themes and scrolling", async ({ page }, testInfo) => {
+test("desktop top bar stays pinned in light and dark modes while scrolling", async ({ page, isMobile }, testInfo) => {
+  test.skip(isMobile);
   await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
+  const header = page.locator("#site-nav");
   const theme = page.getByRole("button", { name: "Toggle theme" });
-  const menu = page.locator(".ham-burger-menu");
   await theme.click();
-  await expect(page.locator("html")).toHaveClass("light-theme");
+  await expect(page.locator("html")).toContainClass("light-theme");
   await expect(page.locator("body")).toHaveCSS("background-color", "rgb(248, 249, 252)");
-  await page.locator("#certifications").evaluate(element => {
+  await page.locator("#credentials").evaluate(element => {
     window.scrollTo({ top: element.getBoundingClientRect().top + scrollY + 120, behavior: "instant" });
   });
-  await expect(theme).toHaveCSS("opacity", "0");
-  await expect(menu).toHaveCSS("opacity", "0");
-  await expect(theme).not.toBeInViewport();
-  await page.screenshot({ path: testInfo.outputPath("light-theme-controls-hidden.png"), scale: "css" });
-  await page.evaluate(() => window.scrollBy(0, -96));
-  await expect(theme).toHaveCSS("opacity", "1");
-  await expect(menu).toHaveCSS("opacity", "1");
-  await theme.evaluate(element => element.focus({ preventScroll: true }));
-  await page.keyboard.press("Tab");
-  await expect(menu.locator("button")).toBeFocused();
-  await page.evaluate(() => window.scrollBy(0, 160));
-  await expect(menu).toHaveCSS("opacity", "1");
-  await expect(menu).toBeInViewport();
+  await expect(header).toBeInViewport();
+  await expect(theme).toBeInViewport();
+  await page.screenshot({ path: testInfo.outputPath("light-theme-topbar.png"), scale: "css" });
 });
 
-test("floating controls clear scrolled content and return on upward scroll or keyboard focus", async ({ page }) => {
+test("mobile floating controls clear scrolled content and return on upward scroll or keyboard focus", async ({ page, isMobile }) => {
+  test.skip(!isMobile);
   await page.goto("./");
   await page.evaluate(() => document.fonts.ready);
   const theme = page.getByRole("button", { name: "Toggle theme" });
   const menu = page.locator(".ham-burger-menu");
   await expect(theme).toBeInViewport();
-  await page.locator("#certifications").evaluate(element => {
+  await page.locator("#credentials").evaluate(element => {
     window.scrollTo({ top: element.getBoundingClientRect().top + scrollY + 120, behavior: "instant" });
   });
   await expect(theme).toHaveCSS("opacity", "0");
@@ -58,7 +50,7 @@ test("floating controls clear scrolled content and return on upward scroll or ke
   await expect(theme).toBeInViewport();
 });
 
-test("an open drawer keeps its close control available", async ({ page }, testInfo) => {
+test("an open mobile drawer keeps its close control available", async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== "mobile");
   await page.goto("./");
   await page.getByRole("button", { name: "Open menu", exact: true }).click();

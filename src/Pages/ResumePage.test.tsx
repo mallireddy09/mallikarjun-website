@@ -49,7 +49,7 @@ test.each([
   const { container } = render(
     <MemoryRouter basename={basename} initialEntries={[path]}><App /></MemoryRouter>
   );
-  expect(container.querySelector("#site-sidebar")).toBeNull();
+  expect(container.querySelector("#site-nav")).toBeNull();
   expect(screen.queryByRole("button", { name: "Toggle theme" })).not.toBeInTheDocument();
   expect(screen.queryByTestId("particles")).not.toBeInTheDocument();
   expect(within(screen.getByRole("main")).getByRole("heading", { name: "Resume" })).toBeInTheDocument();
@@ -60,7 +60,7 @@ test.each(["/mallireddy09/", "/mallireddy09/resume/history"])("App retains the p
   const { container } = render(
     <MemoryRouter basename="/mallireddy09" initialEntries={[path]}><App /></MemoryRouter>
   );
-  expect(container.querySelector("#site-sidebar")).toBeInTheDocument();
+  expect(container.querySelector("#site-nav")).toBeInTheDocument();
   expect(screen.getByRole("heading", { name: "Portfolio" })).toBeInTheDocument();
   expect(await screen.findByTestId("particles")).toBeInTheDocument();
   expect(screen.queryByTestId("viewer")).not.toBeInTheDocument();

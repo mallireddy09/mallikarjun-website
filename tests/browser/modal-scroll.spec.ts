@@ -40,7 +40,7 @@ for (const theme of ["dark", "light"]) {
       expect(await page.evaluate(() => scrollY)).toBe(before);
       await page.getByRole("button", { name: "Close example", exact: true }).click();
       await expect(dialog).toBeHidden();
-      await expect(page.locator(".MuiDialog-root")).toBeHidden();
+      await expect(page.locator("[data-modal-dialog]")).toBeHidden();
       expect(await page.evaluate(() => scrollY)).toBe(before);
       await expect(node).toBeFocused();
     }
@@ -59,7 +59,7 @@ for (const theme of ["dark", "light"]) {
     const dialog = page.getByRole("dialog", { name: "AI / ML", exact: true });
     await expect(dialog).toBeVisible();
     const before = await page.evaluate(() => scrollY);
-    const content = dialog.locator(".MuiDialogContent-root");
+    const content = dialog.locator("[data-modal-content]");
     expect(await content.evaluate(element => element.scrollHeight > element.clientHeight)).toBe(true);
     const box = (await content.boundingBox())!;
     await scrollAt(page, isMobile, box.x + box.width / 2, box.y + box.height / 2, 150);
@@ -70,10 +70,10 @@ for (const theme of ["dark", "light"]) {
     expect(await page.evaluate(() => scrollY)).toBe(before);
     await expect(page.getByRole("button", { name: "Close example", exact: true })).toBeInViewport({ ratio: 1 });
     await page.keyboard.press("Tab");
-    expect(await page.evaluate(() => Boolean(document.activeElement?.closest(".MuiDialog-root")))).toBe(true);
+    expect(await page.evaluate(() => Boolean(document.activeElement?.closest("[data-modal-dialog]")))).toBe(true);
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
-    await expect(page.locator(".MuiDialog-root")).toBeHidden();
+    await expect(page.locator("[data-modal-dialog]")).toBeHidden();
     expect(await page.evaluate(() => scrollY)).toBe(before);
     await scrollAt(page, isMobile, page.viewportSize()!.width - 6, 350);
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(before);

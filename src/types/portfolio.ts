@@ -10,5 +10,9 @@ export interface TimelineGroup {
 }
 export type ProjectPreviewData = { kind: "finance" } | { kind: "rocket"; image: string };
 export interface Project { id: number; category: string; title: string; url: string; preview: ProjectPreviewData; }
-export interface Skill { label: string; url: string; }
-export interface SkillSection { heading: string; categories: { label: string; items: Skill[] }[]; }
+export type SkillSymbol = "code" | "stream" | "workflow" | "database" | "pulse" | "cloud" | "quality" | "governance";
+export type Skill = { label: string; url: string } & (
+  | { logo: string; symbol?: never }
+  | { symbol: SkillSymbol; logo?: never }
+);
+export interface SkillSection { heading: string; symbol: SkillSymbol; items: Skill[]; }

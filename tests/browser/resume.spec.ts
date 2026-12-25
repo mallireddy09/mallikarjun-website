@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
+import { measureContrast } from "./helpers/contrast";
 
 function hasDocumentInk(sheet: HTMLCanvasElement | HTMLImageElement) {
   const canvas = sheet instanceof HTMLCanvasElement ? sheet : document.createElement("canvas");
@@ -32,7 +33,7 @@ test("resume icon previews the first PDF page on hover and keyboard focus", asyn
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("./");
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.locator(".social").getByRole("link", { name: "Resume", exact: true });
   expect(pdfRequests).toEqual([]);
 
   await resume.hover();
@@ -79,13 +80,12 @@ test("opening Resume and returning preserves the theme and desktop drawer withou
   await page.goto("./");
   const html = page.locator("html");
   await page.getByRole("button", { name: "Toggle theme" }).click();
-  await expect(html).toHaveClass("light-theme");
-  if (!isMobile) await page.getByRole("button", { name: "Close menu", exact: true }).click();
+  await expect(html).toContainClass("light-theme");
 
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.locator(".social").getByRole("link", { name: "Resume", exact: true });
   if (isMobile) await resume.tap(); else await resume.click();
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
-  await expect(html).toHaveClass("light-theme");
+  await expect(html).toContainClass("light-theme");
 
   await page.locator(".resume-pages canvas").first().waitFor();
   await page.evaluate(() => window.scrollTo(0, 400));
@@ -93,8 +93,8 @@ test("opening Resume and returning preserves the theme and desktop drawer withou
   await page.getByRole("link", { name: "Back to portfolio" }).click();
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
   await expect.poll(() => page.evaluate(() => scrollY)).toBe(0);
-  await expect(html).toHaveClass("light-theme");
-  if (!isMobile) await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "true");
+  await expect(html).toContainClass("light-theme");
+  if (!isMobile) await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "false");
   expect(documentRequests).toBe(1);
 });
 
@@ -103,7 +103,7 @@ test("resume logo opens the full document and downloads the exact original PDF",
   page.on("pageerror", error => errors.push(error.message));
   page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
   await page.goto("./");
-  const resume = page.getByRole("link", { name: "Resume", exact: true });
+  const resume = page.locator(".social").getByRole("link", { name: "Resume", exact: true });
   await expect(resume).toHaveAttribute("href", "/mallireddy09/resume/");
   if (isMobile) await resume.tap(); else await resume.click();
   await expect(page).toHaveURL(/\/mallireddy09\/resume\/$/);
@@ -200,37 +200,19 @@ test("the links printed on the resume can be opened by mouse, touch, and keyboar
     await page.keyboard.press("Enter");
   }
   await expect(page).toHaveURL(/\/mallireddy09\/$/);
-  await expect(page.getByRole("link", { name: "Resume", exact: true })).toBeVisible();
+  await expect(page.locator(".social").getByRole("link", { name: "Resume", exact: true })).toBeVisible();
 });
 
-test("the blue glass download button stays readable in both themes", async ({ page, isMobile }) => {
+test("the primary download button stays readable in both themes", async ({ page, isMobile }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto("./resume/");
   const download = page.getByRole("link", { name: "Download Resume" });
-  await expect(download).toHaveCSS("background-image", /linear-gradient/);
-  await expect(download).toHaveCSS("box-shadow", /inset/);
-  const contrast = () => download.evaluate(link => {
-    const channels = (color: string) => color.match(/[\d.]+/g)!.map(Number);
-    const luminance = (rgb: number[]) => rgb.slice(0, 3)
-      .map(channel => channel / 255)
-      .map(channel => channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4)
-      .reduce((total, channel, index) => total + channel * [.2126, .7152, .0722][index], 0);
-    const style = getComputedStyle(link);
-    const base = channels(style.backgroundColor);
-    const stops = [...style.backgroundImage.matchAll(/rgba?\(([^)]+)\)/g)]
-      .map(([, color]) => {
-        const rgba = channels(color);
-        const alpha = rgba[3] ?? 1;
-        return base.slice(0, 3).map((channel, index) => rgba[index] * alpha + channel * (1 - alpha));
-      });
-    if (!stops.length) throw new Error("No RGB gradient stops to check");
-    const backgrounds = [base, ...stops].map(luminance);
-    return Math.min(...Array.from(link.querySelectorAll("span, svg"), item => {
-      const foreground = luminance(channels(getComputedStyle(item).color));
-      return Math.min(...backgrounds.map(background => (Math.max(foreground, background) + .05) / (Math.min(foreground, background) + .05)));
-    }));
-  });
+  await expect(download).toHaveCSS("background-image", "none");
+  const contrast = async () => Math.min(
+    await measureContrast(download.locator("span"), "color", "a"),
+    await measureContrast(download.locator("svg"), "color", "a"),
+  );
 
   for (const theme of ["dark-theme", "light-theme"]) {
     await page.locator("html").evaluate((element, name) => element.setAttribute("class", name), theme);

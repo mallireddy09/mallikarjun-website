@@ -1,30 +1,36 @@
 import styled, { css } from "styled-components";
 import { useEffect, useRef, useState } from "react";
-import { Dialog, DialogContent, DialogTitle, IconButton, Popper } from "@mui/material";
-import CloseRoundedIcon from "@mui/icons-material/CloseRounded";
+import { CloseIcon } from "./ui/Icons";
+import ModalDialog from "./ui/ModalDialog";
+import HoverPopover from "./ui/HoverPopover";
 import { PIPELINE_EXAMPLES, type PipelineStageId } from "../data/pipeline";
 import PipelineExample from "./PipelineExample";
 import PipelineArtwork, { type PipelineArtworkKind } from "./PipelineArtwork";
 import { HOVER_PREVIEW_QUERY } from "../styles/media";
 import useHeroPreviewRegion from "../hooks/useHeroPreviewRegion";
 
-const CONNECTIONS = ["M100 88 C100 150 300 115 300 170", "M300 88 V170", "M500 88 C500 150 300 115 300 170", "M300 234 V292", "M300 360 V418", "M300 482 C300 530 160 490 160 548", "M300 482 C300 530 440 490 440 548"];
+const CONNECTIONS = ["M100 70 C100 94 300 82 300 104", "M300 70 V104", "M500 70 C500 94 300 82 300 104", "M300 168 V200", "M300 264 V296", "M300 360 C300 382 160 370 160 392", "M300 360 C300 382 440 370 440 392"];
 const NODES: { id: PipelineStageId; x: number; y: number; width: number; label: string; icon: PipelineArtworkKind }[] = [
-  { id: "events", x: 20, y: 24, width: 160, label: "EVENTS", icon: "events" }, { id: "api", x: 220, y: 24, width: 160, label: "APIs", icon: "api" },
-  { id: "databases", x: 404, y: 24, width: 192, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 170, width: 220, label: "INGESTION", icon: "ingest" },
-  { id: "processing", x: 155, y: 292, width: 290, label: "STREAM + PROCESS", icon: "process" }, { id: "trusted", x: 180, y: 418, width: 240, label: "TRUSTED DATA", icon: "trusted" },
-  { id: "analytics", x: 60, y: 548, width: 200, label: "ANALYTICS", icon: "observe" }, { id: "ai", x: 340, y: 548, width: 200, label: "AI / ML", icon: "ai" },
+  { id: "events", x: 20, y: 6, width: 160, label: "EVENTS", icon: "events" }, { id: "api", x: 220, y: 6, width: 160, label: "APIs", icon: "api" },
+  { id: "databases", x: 404, y: 6, width: 192, label: "DATABASES", icon: "database" }, { id: "ingestion", x: 190, y: 104, width: 220, label: "INGESTION", icon: "ingest" },
+  { id: "processing", x: 155, y: 200, width: 290, label: "STREAM + PROCESS", icon: "process" }, { id: "trusted", x: 180, y: 296, width: 240, label: "TRUSTED DATA", icon: "trusted" },
+  { id: "analytics", x: 60, y: 392, width: 200, label: "ANALYTICS", icon: "observe" }, { id: "ai", x: 340, y: 392, width: 200, label: "AI / ML", icon: "ai" },
 ];
 
 function ExampleContent({ id, prefix, onClose, autoFocus = false }: { id: PipelineStageId; prefix: string; onClose: () => void; autoFocus?: boolean }) {
   const example = PIPELINE_EXAMPLES[id];
   return <>
-    <DialogTitle id={`${prefix}-heading`} className="example-title"><span id={`${prefix}-title`}>{example.title}</span><IconButton onClick={onClose} aria-label="Close example" autoFocus={autoFocus}><CloseRoundedIcon /></IconButton></DialogTitle>
-    <DialogContent role="region" aria-label={`${example.title} example details`} tabIndex={autoFocus ? 0 : undefined}>
+    <div id={`${prefix}-heading`} className="example-title">
+      <h2 id={`${prefix}-title`}>{example.title}</h2>
+      <button type="button" className="close-example-btn" onClick={onClose} aria-label="Close example" data-autofocus={autoFocus ? "" : undefined}>
+        <CloseIcon />
+      </button>
+    </div>
+    <div data-modal-content="" className="example-body" role="region" aria-label={`${example.title} example details`} tabIndex={autoFocus ? 0 : undefined}>
       <p id={`${prefix}-definition`} className="example-definition">{example.definition}</p>
       <h3 className="example-format">Example <span>{example.format}</span></h3>
       <PipelineExample example={example.example} />
-    </DialogContent>
+    </div>
   </>;
 }
 
@@ -36,17 +42,19 @@ export default function LiveDataPipeline() {
   const closeTimer = useRef<number | undefined>(undefined), hoverEnabled = useRef(true);
 
   useEffect(() => {
-    const pointer = () => setKeyboardInput(false), keyboard = (e: KeyboardEvent) => { if (e.key === "Tab") setKeyboardInput(true); }, closeOnResize = () => { window.clearTimeout(closeTimer.current); setHovered(null); };
-    window.addEventListener("pointerdown", pointer, true); window.addEventListener("keydown", keyboard, true); window.addEventListener("resize", closeOnResize);
-    return () => { window.clearTimeout(closeTimer.current); window.removeEventListener("pointerdown", pointer, true); window.removeEventListener("keydown", keyboard, true); window.removeEventListener("resize", closeOnResize); };
+    const pointer = () => setKeyboardInput(false);
+    const keyboard = (e: KeyboardEvent) => { if (e.key === "Tab") setKeyboardInput(true); };
+    const closeOnResize = () => { window.clearTimeout(closeTimer.current); setHovered(null); };
+    window.addEventListener("pointerdown", pointer, true);
+    window.addEventListener("keydown", keyboard, true);
+    window.addEventListener("resize", closeOnResize);
+    return () => {
+      window.clearTimeout(closeTimer.current);
+      window.removeEventListener("pointerdown", pointer, true);
+      window.removeEventListener("keydown", keyboard, true);
+      window.removeEventListener("resize", closeOnResize);
+    };
   }, []);
-
-  useEffect(() => {
-    if (!hovered) return;
-    const escape = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); hoverEnabled.current = false; setHovered(null); } };
-    document.addEventListener("keydown", escape, true);
-    return () => document.removeEventListener("keydown", escape, true);
-  }, [hovered]);
 
   const cancelHoverClose = () => window.clearTimeout(closeTimer.current);
   const scheduleHoverClose = () => { cancelHoverClose(); closeTimer.current = window.setTimeout(() => setHovered(null), 250); };
@@ -58,83 +66,146 @@ export default function LiveDataPipeline() {
   };
   const openExample = (id: PipelineStageId) => { cancelHoverClose(); hoverEnabled.current = false; setHovered(null); setSelectedId(id); };
 
-  return <><DiagramStyled className="hero-art" data-input={keyboardInput ? "keyboard" : "pointer"}>
-    <svg viewBox="0 0 600 630" role="group" aria-label="From raw events to reliable intelligence" aria-describedby="live-pipeline-description">
-      <desc id="live-pipeline-description">Events, APIs, and databases flow into ingestion, stream and process, then trusted data, which powers analytics and AI and machine learning. Hover over a stage for a definition and example, or select it using touch or the keyboard.</desc>
-      <defs>
-        <linearGradient id="pipeline-node-glass" x2=".6" y2="1"><stop stopColor="var(--diagram-face-top)" /><stop offset=".45" stopColor="var(--diagram-face-middle)" /><stop offset="1" stopColor="var(--diagram-face-bottom)" /></linearGradient>
-        <linearGradient id="pipeline-node-depth" x2="0" y2="1"><stop stopColor="var(--diagram-depth-top)" /><stop offset="1" stopColor="var(--diagram-depth-bottom)" /></linearGradient>
-        <linearGradient id="pipeline-node-sheen" x2=".2" y2="1"><stop stopColor="#fff" stopOpacity=".2" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
-        <linearGradient id="pipeline-node-bevel" x2=".8" y2="1"><stop stopColor="var(--diagram-accent)" stopOpacity=".85" /><stop offset=".45" stopColor="#fff" stopOpacity=".08" /><stop offset="1" stopColor="var(--diagram-accent)" stopOpacity=".35" /></linearGradient>
-      </defs>
-      {CONNECTIONS.map((path, index) => <g key={path}>
-        <path className="connection-depth" d={path} fill="none" /><path className="connection" d={path} fill="none" />
-        <path className="connection-flow" d={path} fill="none" style={{ animationDelay: `${index * -.35}s` }} />
-        <circle className="data-pulse" r="4"><animateMotion path={path} dur={index < 3 ? "2.8s" : "2s"} begin={`${index * -.4}s`} repeatCount="indefinite" /></circle>
-      </g>)}
-      {NODES.map(({ x, y, width, label, icon, id }) => <g key={id} className="pipeline-node" transform={`translate(${x} ${y})`} role="button" tabIndex={0}
-        aria-label={PIPELINE_EXAMPLES[id].title} aria-haspopup="dialog" onClick={() => openExample(id)}
-        onPointerEnter={e => { if (e.pointerType === "mouse") showHover(id, e.currentTarget); }} onPointerMove={e => { if (e.pointerType === "mouse") showHover(id, e.currentTarget, true); }} onPointerLeave={scheduleHoverClose}
-        onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setKeyboardInput(true); openExample(id); } }}>
-        <g className="node-visual">
-          <rect className="node-depth" y="8" width={width} height="64" rx="15" /><rect className="node-face" width={width} height="64" rx="15" />
-          <rect className="node-sheen" x="2" y="2" width={width - 4} height="29" rx="13" /><rect className="node-bevel" x="2" y="2" width={width - 4} height="60" rx="13" />
-          <path className="node-highlight" d={`M16 1 H${width - 16}`} /><g transform="translate(10 8) scale(.48)"><PipelineArtwork kind={icon} /></g><text x="66" y="38">{label}</text>
-        </g>
-        <rect className="node-hit-area" y="-8" width={width} height="80" />
-      </g>)}
-    </svg>
-  </DiagramStyled>
-  <HoverExample open={hovered !== null && previewRegion !== null} anchorEl={previewRegion ? { getBoundingClientRect: () => new DOMRect(previewRegion.left, previewRegion.top + previewRegion.height, previewRegion.width, 0), contextElement: hovered?.element } : null}
-    placement="top-end" popperOptions={{ strategy: "fixed" }} role="dialog" aria-labelledby="pipeline-hover-title" aria-describedby="pipeline-hover-definition"
-    style={previewRegion ? { "--preview-width": `${Math.min(360, previewRegion.width)}px`, "--preview-height": `${previewRegion.height}px` } as React.CSSProperties : undefined}
-    modifiers={[{ name: "flip", enabled: false }, { name: "preventOverflow", options: { altAxis: true, tether: false, padding: 16, rootBoundary: "viewport" } }]}
-    onPointerEnter={cancelHoverClose} onPointerLeave={scheduleHoverClose}>
-    {hovered && <div className="example-surface"><ExampleContent id={hovered.id} prefix="pipeline-hover" onClose={() => setHovered(null)} /></div>}
-  </HoverExample>
-  <ExampleDialog open={selectedId !== null} onClose={() => setSelectedId(null)} fullWidth maxWidth="sm" scroll="paper" aria-labelledby="pipeline-example-title" aria-describedby="pipeline-example-definition">
-    {selectedId !== null && <ExampleContent id={selectedId} prefix="pipeline-example" onClose={() => setSelectedId(null)} autoFocus />}
-  </ExampleDialog></>;
+  return <>
+    <DiagramStyled className="hero-art" data-input={keyboardInput ? "keyboard" : "pointer"}>
+      <svg viewBox="0 0 600 468" role="group" aria-label="From raw events to reliable intelligence" aria-describedby="live-pipeline-description">
+        <desc id="live-pipeline-description">Events, APIs, and databases flow into ingestion, stream and process, then trusted data, which powers analytics and AI and machine learning. Hover over a stage for a definition and example, or select it using touch or the keyboard.</desc>
+        <defs>
+          <linearGradient id="pipeline-node-glass" x2=".6" y2="1"><stop stopColor="var(--diagram-face-top)" /><stop offset=".45" stopColor="var(--diagram-face-middle)" /><stop offset="1" stopColor="var(--diagram-face-bottom)" /></linearGradient>
+          <linearGradient id="pipeline-node-depth" x2="0" y2="1"><stop stopColor="var(--diagram-depth-top)" /><stop offset="1" stopColor="var(--diagram-depth-bottom)" /></linearGradient>
+          <linearGradient id="pipeline-node-sheen" x2=".2" y2="1"><stop stopColor="#fff" stopOpacity=".2" /><stop offset="1" stopColor="#fff" stopOpacity="0" /></linearGradient>
+          <linearGradient id="pipeline-node-bevel" x2=".8" y2="1"><stop stopColor="var(--diagram-accent)" stopOpacity=".85" /><stop offset=".45" stopColor="#fff" stopOpacity=".08" /><stop offset="1" stopColor="var(--diagram-accent)" stopOpacity=".35" /></linearGradient>
+        </defs>
+        {CONNECTIONS.map((path, index) => <g key={path}>
+          <path className="connection-depth" d={path} fill="none" /><path className="connection" d={path} fill="none" />
+          <path className="connection-flow" d={path} fill="none" style={{ animationDelay: `${index * -0.35}s` }} />
+          <circle className="data-pulse" r="4"><animateMotion path={path} dur={index < 3 ? "2.8s" : "2s"} begin={`${index * -0.4}s`} repeatCount="indefinite" /></circle>
+        </g>)}
+        {NODES.map(({ x, y, width, label, icon, id }) => <g key={id} className="pipeline-node" transform={`translate(${x} ${y})`} role="button" tabIndex={0}
+          aria-label={PIPELINE_EXAMPLES[id].title} aria-haspopup="dialog" onClick={() => openExample(id)}
+          onPointerEnter={e => { if (e.pointerType === "mouse") showHover(id, e.currentTarget); }} onPointerMove={e => { if (e.pointerType === "mouse") showHover(id, e.currentTarget, true); }} onPointerLeave={scheduleHoverClose}
+          onKeyDown={e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setKeyboardInput(true); openExample(id); } }}>
+          <g className="node-visual">
+            <rect className="node-depth" y="8" width={width} height="64" rx="15" /><rect className="node-face" width={width} height="64" rx="15" />
+            <rect className="node-sheen" x="2" y="2" width={width - 4} height="29" rx="13" /><rect className="node-bevel" x="2" y="2" width={width - 4} height="60" rx="13" />
+            <path className="node-highlight" d={`M16 1 H${width - 16}`} /><g transform="translate(10 8) scale(.48)"><PipelineArtwork kind={icon} /></g><text x="66" y="38">{label}</text>
+          </g>
+          <rect className="node-hit-area" y="-6" width={width} height="78" />
+        </g>)}
+      </svg>
+    </DiagramStyled>
+    <HoverPopover
+      open={hovered !== null && previewRegion !== null}
+      role="dialog"
+      ariaLabelledBy="pipeline-hover-title"
+      ariaDescribedBy="pipeline-hover-definition"
+      region={previewRegion}
+      placement="top-end"
+      zIndex={10}
+      onPointerEnter={cancelHoverClose}
+      onPointerLeave={scheduleHoverClose}
+      onClose={() => { hoverEnabled.current = false; setHovered(null); }}
+    >
+      {hovered && (
+        <HoverSurface
+          style={previewRegion ? { "--preview-width": `${Math.min(360, previewRegion.width)}px`, "--preview-height": `${previewRegion.height}px` } as React.CSSProperties : undefined}
+        >
+          <ExampleContent id={hovered.id} prefix="pipeline-hover" onClose={() => setHovered(null)} />
+        </HoverSurface>
+      )}
+    </HoverPopover>
+    <StyledExampleDialog
+      open={selectedId !== null}
+      onClose={() => setSelectedId(null)}
+      ariaLabelledBy="pipeline-example-title"
+      ariaDescribedBy="pipeline-example-definition"
+      maxWidth="sm"
+    >
+      {selectedId !== null && <ExampleContent id={selectedId} prefix="pipeline-example" onClose={() => setSelectedId(null)} autoFocus />}
+    </StyledExampleDialog>
+  </>;
 }
 
 const exampleStyles = css`
-  .example-title { display: flex; align-items: center; justify-content: space-between; gap: 16px; font-weight: 700; span, button { color: inherit; } button { min-width: 44px; min-height: 44px; } }
-  .example-definition { color: var(--font-light-color); line-height: 1.7; margin-bottom: 24px; }
-  .example-format { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; font-size: 16px; margin-bottom: 12px; span { font-size: 13px; font-weight: 500; color: var(--primary-color); } }
-  pre { max-width: 100%; overflow-x: auto; padding: 20px; margin-bottom: 8px; border-radius: 14px; border: 1px solid var(--border-color); background: var(--background-dark-grey); color: var(--white-color); font-size: 13px; line-height: 1.7; tab-size: 2; }
-  code { font-family: "Source Code Pro", monospace; } @media(max-width: 480px) { pre { padding: 14px; font-size: 12px; } }
-`;
-const ExampleDialog = styled(Dialog)`
-  .MuiDialogContent-root { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; &:focus-visible { outline-offset: -3px; } }
-  .MuiDialog-paper { margin: 16px; width: calc(100% - 32px); max-width: min(600px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border-radius: 24px; border: 1px solid var(--border-color); background: var(--background-dark-color); color: var(--white-color); box-shadow: 0 20px 80px rgba(0, 0, 0, .35); }
-  ${exampleStyles}
-`;
-const HoverExample = styled(Popper)`
-  z-index: 10;
-  .example-surface { width: min(var(--preview-width, 360px), calc(100vw - 32px)); max-height: min(var(--preview-height, 560px), 560px, calc(100dvh - 32px)); overflow: auto; scrollbar-width: thin; scrollbar-color: var(--border-color) transparent; border-radius: 20px; border: 1px solid var(--border-color); background: var(--background-dark-color); color: var(--white-color); box-shadow: 0 16px 48px rgba(0, 0, 0, .35);
-    .example-title { padding: 14px 20px; font-size: 18px; } .MuiDialogContent-root { padding: 0 20px 16px; } .example-definition { font-size: 14px; line-height: 1.6; margin-bottom: 18px; } pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .example-title {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 16px 24px; border-bottom: 1px solid var(--border-subtle);
+    h2 { font-size: 1.25rem; font-weight: 700; color: var(--ink-primary); line-height: 1.3; }
   }
+  .close-example-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 44px; min-height: 44px; border: 0; border-radius: var(--radius-sm);
+    background: transparent; color: var(--ink-primary); cursor: pointer;
+    transition: background-color 0.2s var(--ease-out);
+    &:hover { background-color: var(--surface-raised); }
+  }
+  .example-body {
+    flex: 1 1 auto; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+    padding: 20px 24px 24px;
+    &:focus-visible { outline-offset: -3px; }
+  }
+  .example-definition { color: var(--ink-secondary); line-height: 1.65; margin-bottom: 20px; }
+  .example-format {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px;
+    font-size: 1rem; font-weight: 600; color: var(--ink-primary); margin-bottom: 12px;
+    span { font-size: 0.8125rem; font-weight: 500; color: var(--accent-ink); }
+  }
+  pre {
+    max-width: 100%; overflow-x: auto; padding: 16px; margin-bottom: 8px;
+    border-radius: var(--radius-md); border: 1px solid var(--border-subtle);
+    background-color: var(--surface-raised); color: var(--ink-primary);
+    font-size: 0.8125rem; line-height: 1.65; tab-size: 2;
+  }
+  code { font-family: var(--font-mono); }
+  @media (max-width: 480px) { pre { padding: 12px; font-size: 0.75rem; } }
+`;
+
+const StyledExampleDialog = styled(ModalDialog)`
   ${exampleStyles}
 `;
+
+const HoverSurface = styled.div`
+  width: min(var(--preview-width, 360px), calc(100vw - 32px));
+  max-height: min(var(--preview-height, 560px), 560px, calc(100dvh - 32px));
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-subtle) transparent;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--surface-canvas);
+  color: var(--ink-primary);
+  box-shadow: var(--shadow-panel);
+  ${exampleStyles}
+  .example-title { padding: 12px 16px; h2 { font-size: 1.125rem; } }
+  .example-body { padding: 14px 16px 16px; }
+  .example-definition { font-size: 0.875rem; line-height: 1.6; margin-bottom: 16px; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+`;
+
 const DiagramStyled = styled.div`
-  --diagram-face-top: #315d89; --diagram-face-middle: #163653; --diagram-face-bottom: #0b192d; --diagram-depth-top: #173f6b; --diagram-depth-bottom: #061024; --diagram-label: #f0f8ff; --diagram-accent: #8cdaff; --diagram-shadow: rgba(0, 5, 18, .6); --diagram-rail: #30689b; --diagram-rail-shadow: #081b30;
-  .light-theme & { --diagram-face-top: #fff; --diagram-face-middle: #e3f3ff; --diagram-face-bottom: #b4d9fa; --diagram-depth-top: #8cbdeb; --diagram-depth-bottom: #4b80b9; --diagram-label: #12365b; --diagram-accent: #0869da; --diagram-shadow: rgba(32, 86, 150, .22); --diagram-rail: #4689cf; --diagram-rail-shadow: #b7d1ed; }
   svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  .pipeline-node { cursor: pointer; &:focus { outline: none; } } .node-visual { transition: transform .25s ease; }
+  .pipeline-node { cursor: pointer; &:focus { outline: none; } }
+  .node-visual { transition: transform 0.25s var(--ease-out); }
   .pipeline-node:hover .node-visual, &[data-input="keyboard"] .pipeline-node:focus .node-visual { transform: translateY(-5px); }
   .node-hit-area { fill: transparent; }
-  .pipeline-node:hover .node-face, &[data-input="keyboard"] .pipeline-node:focus .node-face { stroke: var(--diagram-accent); stroke-width: 3; }
+  .pipeline-node:hover .node-face, &[data-input="keyboard"] .pipeline-node:focus .node-face { stroke: var(--diagram-accent); }
   &[data-input="keyboard"] .pipeline-node:focus { outline: 2px solid var(--diagram-accent); outline-offset: 4px; }
-  .node-depth { filter: drop-shadow(0 7px 8px var(--diagram-shadow)); fill: url(#pipeline-node-depth); stroke: rgba(var(--primary-color-rgb), .65); stroke-width: 1.5; }
-  .node-face { fill: url(#pipeline-node-glass); stroke: rgba(var(--primary-color-rgb), .95); stroke-width: 1.8; }
-  .node-sheen { fill: url(#pipeline-node-sheen); } .node-bevel { fill: none; stroke: url(#pipeline-node-bevel); stroke-width: 1; }
-  .node-highlight { stroke: var(--diagram-accent); stroke-opacity: .85; stroke-width: 1.5; fill: none; }
+  .node-depth { filter: drop-shadow(0 6px 8px var(--diagram-shadow)); fill: url(#pipeline-node-depth); stroke: rgba(var(--accent-rgb), 0.65); stroke-width: 1.5; }
+  .node-face { fill: url(#pipeline-node-glass); stroke: rgba(var(--accent-rgb), 0.9); stroke-width: 1.8; }
+  .node-sheen { fill: url(#pipeline-node-sheen); }
+  .node-bevel { fill: none; stroke: url(#pipeline-node-bevel); stroke-width: 1; }
+  .node-highlight { stroke: var(--diagram-accent); stroke-opacity: 0.85; stroke-width: 1.5; fill: none; }
   .pipeline-node image { filter: drop-shadow(0 3px 2px var(--diagram-shadow)); }
-  text { fill: var(--diagram-label); font: 700 17px "Nunito", sans-serif; letter-spacing: .2px; }
+  text { fill: var(--diagram-label); font: 700 17px var(--font-sans); letter-spacing: 0.2px; }
   .connection-depth { stroke: var(--diagram-rail-shadow); stroke-width: 5; transform: translateY(3px); }
   .connection { stroke: var(--diagram-rail); stroke-width: 2.5; }
   .connection-flow { stroke: var(--diagram-accent); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 3 22; animation: data-downstream 1.6s linear infinite; }
-  .data-pulse { fill: var(--diagram-accent); filter: drop-shadow(0 0 3px var(--diagram-accent)); }
+  .data-pulse { fill: var(--diagram-accent); }
   @keyframes data-downstream { to { stroke-dashoffset: -50; } }
-  @media(prefers-reduced-motion: reduce) { .node-visual { transition: none; } .pipeline-node:hover .node-visual, &[data-input="keyboard"] .pipeline-node:focus .node-visual { transform: none; } .connection-flow { animation: none; } .data-pulse { display: none; } }
+  @media (prefers-reduced-motion: reduce) {
+    .node-visual { transition: none; }
+    .pipeline-node:hover .node-visual, &[data-input="keyboard"] .pipeline-node:focus .node-visual { transform: none; }
+    .connection-flow { animation: none; }
+    .data-pulse { display: none; }
+  }
 `;

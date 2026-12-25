@@ -44,6 +44,8 @@ test('each project image and title share one link to the correct destination', (
         expect(link).toHaveAttribute('target', '_blank');
         expect(link).toHaveAttribute('rel', 'noopener noreferrer');
         expect(link.querySelector('.project-preview')).toHaveAttribute('data-preview', project.preview.kind);
+        expect(link.querySelector('.project-preview')).toHaveAttribute('aria-hidden', 'true');
+        expect(link.querySelector('button, [role="button"], a, [tabindex]')).toBeNull();
         if (project.preview.kind === 'rocket') {
             const backdrop = link.querySelector('.flight-backdrop');
             const rocket = link.querySelector('.rocket-cutout');

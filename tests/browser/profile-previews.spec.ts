@@ -52,29 +52,32 @@ for (const theme of ["dark", "light"]) {
       expect(bounds.x).toBeGreaterThanOrEqual(0);
       expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width);
       const icons = (await page.locator(".social").boundingBox())!;
-      const sidebar = (await page.locator("#site-sidebar").boundingBox())!;
-      expect(bounds.x).toBeGreaterThanOrEqual(sidebar.x + sidebar.width);
+      const nav = (await page.locator("#site-nav").boundingBox())!;
+      expect(bounds.y).toBeGreaterThanOrEqual(nav.y + nav.height);
       expect(bounds.y + bounds.height <= icons.y - 4 || bounds.y >= icons.y + icons.height + 4).toBe(true);
       await expect(page.getByRole("tooltip")).toHaveCount(1);
       expect(await page.locator(".social a").evaluateAll(links => links.every(link => {
         const box = link.getBoundingClientRect();
         return document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)?.closest("a") === link;
       }))).toBe(true);
-      await page.locator('#site-sidebar .nav-items a[href="#about"]').click({ trial: true });
+      await page.locator('#site-nav .nav-items a[href="#about"]').click({ trial: true });
       expect(page.url()).toBe(url);
     }
     await page.mouse.move(0, 0);
     await expect(page.getByRole("tooltip")).toHaveCount(0);
-    await page.locator(".social").getByRole("link", { name: "Resume", exact: true }).focus();
+    expect(await page.locator(".social a").evaluateAll(links => links.map(link => link.getAttribute("aria-label") ?? link.textContent))).toEqual([
+      "GitHub", "LinkedIn", "X (Twitter)", "Resume",
+    ]);
+    await page.locator(".social").getByRole("link", { name: "GitHub", exact: true }).focus();
     await page.keyboard.press(browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab");
-    const github = page.locator(".social").getByRole("link", { name: "GitHub", exact: true });
-    await expect(github).toBeFocused();
-    const preview = page.getByRole("tooltip").filter({ hasText: "github.com/mallireddy09" });
+    const linkedin = page.locator(".social").getByRole("link", { name: "LinkedIn", exact: true });
+    await expect(linkedin).toBeFocused();
+    const preview = page.getByRole("tooltip").filter({ hasText: "www.linkedin.com/in/mallireddy09" });
     await expect(preview).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(preview).toBeHidden();
-    await expect(github).toBeFocused();
-    await expect(page.locator("#site-sidebar")).toHaveAttribute("aria-hidden", "false");
+    await expect(linkedin).toBeFocused();
+    await expect(page.locator("#site-nav")).toHaveAttribute("aria-hidden", "false");
   });
 }
 
@@ -132,7 +135,7 @@ test("profile icons open their configured pages in a new tab", async ({ page, co
       expect(context.pages()).toHaveLength(1);
       expect(popupCount).toBe(index);
     }
-    const destination = isMobile ? page.getByRole("link", { name: `Open ${profile.label} ↗`, exact: true }) : link;
+    const destination = isMobile ? page.getByRole("link", { name: `Open ${profile.label}`, exact: true }) : link;
     const [popup] = await Promise.all([page.waitForEvent("popup"), destination.click()]);
     await expect(popup).toHaveURL(profile.href);
     expect(popupCount).toBe(index + 1);

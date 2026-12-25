@@ -17,15 +17,6 @@ test("reduced motion overrides smooth scrolling without changing navigation", ()
   expect(window.location.hash).toBe("#contact");
 });
 
-test("the site's motion setting stops smooth alignment even when the OS allows motion", () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
-  document.body.innerHTML = '<div data-reduced-motion><section id="about"></section></div>';
-  const target = document.getElementById("about")!;
-  target.scrollIntoView = vi.fn();
-  expect(scrollToSection("about", { updateHash: false })).toBe(true);
-  expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
-});
-
 test("section navigation keeps the repository path and query string", () => {
   const state = { idx: 2, key: "current", usr: { source: "resume" } };
   window.history.replaceState(state, "", "/mallireddy09/?ref=shared#home");
@@ -63,22 +54,24 @@ test("route-driven scrolling can leave URL updates to React Router", () => {
   expect(window.location.pathname + window.location.hash).toBe("/mallireddy09/about");
 });
 
-test("old certification anchors scroll to the plural section and preserve the repository URL", () => {
+test("old certification and education anchors scroll to credentials and preserve the repository URL", () => {
   window.history.replaceState(null, "", "/mallireddy09/?ref=shared#home");
-  document.body.innerHTML = '<section id="certifications"></section>';
-  const target = document.getElementById("certifications")!;
+  document.body.innerHTML = '<section id="credentials"></section>';
+  const target = document.getElementById("credentials")!;
   target.scrollIntoView = vi.fn();
   expect(scrollToSection("certification")).toBe(true);
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
   expect(window.location.pathname + window.location.search + window.location.hash)
-    .toBe("/mallireddy09/?ref=shared#certifications");
+    .toBe("/mallireddy09/?ref=shared#credentials");
+  expect(scrollToSection("education")).toBe(true);
+  expect(window.location.hash).toBe("#credentials");
 });
 
-test("sidebar navigation can jump instantly to a distant section", () => {
-  document.body.innerHTML = '<section id="certifications"></section>';
-  const target = document.getElementById("certifications")!;
+test("navigation can jump instantly to a distant section", () => {
+  document.body.innerHTML = '<section id="credentials"></section>';
+  const target = document.getElementById("credentials")!;
   target.scrollIntoView = vi.fn();
-  expect(scrollToSection("certifications", { behavior: "instant" })).toBe(true);
+  expect(scrollToSection("credentials", { behavior: "instant" })).toBe(true);
   expect(target.scrollIntoView).toHaveBeenCalledWith({ behavior: "instant", block: "start" });
-  expect(window.location.hash).toBe("#certifications");
+  expect(window.location.hash).toBe("#credentials");
 });

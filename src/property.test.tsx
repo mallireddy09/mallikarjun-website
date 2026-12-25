@@ -72,10 +72,11 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
     const validIds = new Set<string>(SECTIONS.map(s => s.id));
     const hostileInputs = ["__proto__", "constructor", "toString", "valueOf", "//evil.example", "javascript:alert(1)", "<script>", ""];
 
-    for (const input of [...hostileInputs, ...Array.from({ length: 300 }, () => rng.string(rng.int(0, 24)))]) {
+    const legacyAliases = new Set(["certification", "certifications", "education"]);
+    for (const input of [...hostileInputs, ...legacyAliases, ...Array.from({ length: 300 }, () => rng.string(rng.int(0, 24)))]) {
       const resolved = resolveSectionId(input);
-      if (input === "certification") {
-        expect(resolved).toBe("certifications");
+      if (legacyAliases.has(input)) {
+        expect(resolved).toBe("credentials");
       } else if (validIds.has(input)) {
         expect(resolved).toBe(input);
       } else {
@@ -242,7 +243,7 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
       value: { ready: new Promise<void>(r => { resolveFonts = r; }) },
     });
     const { container, unmount } = render(<MemoryRouter initialEntries={["/certification?ref=prop"]}><PortfolioPage /></MemoryRouter>);
-    const target = container.querySelector<HTMLElement>("#certifications")!;
+    const target = container.querySelector<HTMLElement>("#credentials")!;
     target.scrollIntoView = vi.fn();
     await act(async () => { vi.advanceTimersByTime(16); await Promise.resolve(); });
     expect(target.scrollIntoView).not.toHaveBeenCalled();
@@ -327,24 +328,26 @@ describe("Historical Bug Fixes -> Generative Property Tests", () => {
       const diagramLeft = rng.next() < 0.7 ? rng.int(0, W) : undefined;
       const impactBottom = rng.next() < 0.7 ? rng.int(iconsBottom, H) : undefined;
       const sidebarRight = rng.next() < 0.5 ? rng.int(0, 300) : undefined;
+      const headerBottom = sidebarRight === undefined && rng.next() < 0.5 ? rng.int(40, 120) : undefined;
+      const minTop = headerBottom !== undefined ? Math.max(16, headerBottom + 12) : 16;
       const hasTrigger = rng.next() < 0.8;
       const tLeft = rng.int(-50, W + 50);
       const tTop = rng.int(-50, H + 50);
       const trigger = hasTrigger ? { left: tLeft, right: tLeft + rng.int(20, 200), top: tTop, bottom: tTop + rng.int(20, 100) } : null;
 
-      const region = computeHeroPreviewRegion({ width: W, height: H }, { left: textLeft, right: textRight }, { top: iconsTop, bottom: iconsBottom }, { diagramLeft, impactBottom, sidebarRight, trigger });
+      const region = computeHeroPreviewRegion({ width: W, height: H }, { left: textLeft, right: textRight }, { top: iconsTop, bottom: iconsBottom }, { diagramLeft, impactBottom, sidebarRight, headerBottom, trigger });
 
       if (region !== null) {
         expect(region.width).toBeGreaterThanOrEqual(180);
         expect(region.height).toBeGreaterThanOrEqual(100);
         expect(region.left).toBeGreaterThanOrEqual(16);
-        expect(region.top).toBeGreaterThanOrEqual(16);
+        expect(region.top).toBeGreaterThanOrEqual(minTop);
         expect(region.left + region.width).toBeLessThanOrEqual(W - 16);
         expect(region.top + region.height).toBeLessThanOrEqual(H - 16);
 
         if (trigger) {
           // Trigger must be at least partially on-screen
-          expect(trigger.bottom).toBeGreaterThan(16);
+          expect(trigger.bottom).toBeGreaterThan(minTop);
           expect(trigger.top).toBeLessThan(H - 16);
           expect(trigger.left).toBeLessThan(W - 16);
           // Region must not overlap the 12px-padded trigger box

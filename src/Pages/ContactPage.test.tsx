@@ -1,13 +1,21 @@
 import { vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import ContactPage from "./ContactPage";
 import { PROFILE } from "../data/profile";
 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
 
-test("contact provides a direct email link without an expandable form", () => {
+test("contact shows the email address beside copy without Say hello or an expandable form", () => {
   const { container } = render(<ContactPage />);
-  expect(screen.getByRole("link", { name: "Say hello" })).toHaveAttribute("href", `mailto:${PROFILE.email}`);
+  const heading = screen.getByRole("heading", { level: 2, name: "Let’s build something useful" });
+  expect(heading.querySelector("br")).toBeNull();
+  const subtitle = screen.getByText("Have a data challenge, an idea, or a good question? Let’s talk.");
+  expect(subtitle.querySelector("br")).toBeNull();
+  expect(screen.queryByRole("link", { name: /say hello/i })).toBeNull();
+  const emailLink = screen.getByRole("link", { name: PROFILE.email });
+  expect(emailLink).toHaveAttribute("href", `mailto:${PROFILE.email}`);
+  expect(emailLink.nextElementSibling).toBe(screen.getByRole("button", { name: "Copy email" }));
   expect(container.querySelector("details")).toBeNull();
   expect(container.querySelector("form")).toBeNull();
   expect(screen.getByRole("status")).toBeEmptyDOMElement();
@@ -105,4 +113,46 @@ test("unmount cancels the copy confirmation timer", async () => {
   expect(vi.getTimerCount()).toBe(1);
   unmount();
   expect(vi.getTimerCount()).toBe(0);
+});
+
+test("contact orders GitHub, LinkedIn, X, and then a labeled Resume logo link", () => {
+  const { container } = render(<ContactPage />);
+
+  const linkNames = Array.from(
+    container.querySelectorAll<HTMLAnchorElement>(".contact-links a"),
+    link => link.getAttribute("aria-label") ?? link.textContent,
+  );
+  expect(linkNames).toEqual(["GitHub", "LinkedIn", "X (Twitter)", "Resume"]);
+
+  const resume = screen.getByRole("link", { name: "Resume" });
+  expect(resume).toHaveAttribute("href", PROFILE.resume);
+  expect(resume).toHaveTextContent(/^Resume$/);
+  expect(resume.querySelector("img")).toHaveAttribute("src", expect.stringMatching(/resume-clear-3d\.webp$/));
+
+  for (const [label, href, logo] of [
+    ["GitHub", PROFILE.github, /github-clear-3d\.webp$/],
+    ["LinkedIn", PROFILE.linkedin, /linkedin-brand-3d\.webp$/],
+    ["X (Twitter)", PROFILE.twitter, /x-brand-3d\.webp$/],
+  ] as const) {
+    const link = screen.getByRole("link", { name: label });
+    expect(link).toHaveAttribute("href", href);
+    expect(link).toHaveAttribute("rel", "noopener noreferrer");
+    expect(link).toHaveTextContent(/^$/);
+    expect(link.querySelector("img")).toHaveAttribute("src", expect.stringMatching(logo));
+  }
+});
+
+test("contact Resume link navigates inside the router without a full page reload", () => {
+  function LocationDisplay() {
+    const { pathname } = useLocation();
+    return <output aria-label="Current path">{pathname}</output>;
+  }
+  render(
+    <MemoryRouter initialEntries={["/"]}>
+      <ContactPage />
+      <LocationDisplay />
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole("link", { name: "Resume" }));
+  expect(screen.getByLabelText("Current path")).toHaveTextContent(PROFILE.resume);
 });

@@ -8,26 +8,25 @@ Personal portfolio for Mallikarjun Reddy — Data Engineer & AI/ML Engineer. The
 
 ## Features
 
-- One continuous portfolio page with instant sidebar navigation and content that smoothly reveals on scroll
-- Sidebar open by default beside desktop content, with a three-dot toggle; phones/tablets start closed with a hamburger toggle
-- Light and dark themes, particle effects, and animated role text
-- Skip-to-content link, keyboard-accessible drawer and dialogs, and a **Reduce motion** control in the sidebar when the device has not already requested reduced motion
-- The skills sphere pauses off-screen and in hidden tabs, with a static view for reduced motion
-- A split hero with a live top-to-bottom data pipeline, 3D icons, matching circular Resume/social buttons, and an engineering impact bar
-- Three-paragraph About narrative with a liquid-glass engineering principles card
-- A compact skills sphere, interactive pipeline stages with typed descriptions, and six expandable skill groups linked to official documentation
+- One continuous portfolio page with instant section navigation and content that smoothly reveals on scroll
+- Pinned horizontal top navigation bar on desktop with the MR monogram logo; phones and tablets use a slide-in drawer with a hamburger toggle
+- Light and dark themes, a static role line, and a subtle interactive particle network across the page background
+- Skip-to-content link, keyboard-accessible mobile drawer and dialogs, and OS `prefers-reduced-motion` support
+- A responsive, interactive data pipeline with eight examples, a labeled Resume link, social profiles and employer previews
+- A short introduction and four engineering principles
+- A logo sphere beside the Skills heading, four interactive pipeline stages, and six categories with [local technology logos](docs/artwork/skills.md)
 - Rounded project cards with category filters, clickable image/title links, a 3D finance phone and pie chart, and an animated SpaceX launch/landing preview
 - GitHub, LinkedIn, and X previews open on hover or in touch dialogs. Resume previews the first page on hover or keyboard focus; activating the link opens the full document.
-- Animated navigation icons, an emerging profile portrait, and company scenes for NVIDIA, Microsoft, The Home Depot, and Uber
+- Animated navigation icons, MR brand monogram, and company scenes for NVIDIA, Microsoft, The Home Depot, and Uber
 - Selected certifications, controlled by `src/data/certification.ts`
-- A liquid-glass contact panel with an animated mail link and a copy-email confirmation that resets after ten seconds
+- A direct mail link and a copy-email confirmation that resets after ten seconds
 
 ## Stack
 
-- React 19.3.1 + TypeScript 7.0.2/TSX + Vite 8.3.5
+- React 19.3.1 + TypeScript 7.0.2/TSX + Vite 8.4.5
 - React Router 7
-- styled-components 6.6 + MUI 9.5
-- @tsparticles/react + basic, links, repulsion, interactivity and quadratic easing plugins 4.4, react-typed
+- styled-components 6.6 and local icons, dialogs and popovers in `src/Components/ui/`
+- @tsparticles/react + basic, links, repulsion, interactivity and quadratic easing plugins 4.4
 - Vitest 5.0.5 + Playwright 1.64.1
 
 Direct dependencies are pinned in `package.json`, with the resolved tree in `package-lock.json`. The workflow uses Ubuntu 24.04 LTS and SHA-pinned Actions with Node 24 runtimes.
@@ -78,19 +77,18 @@ The menu and page use the same typed section registry, so their order stays alig
 | `#home` | Home |
 | `#about` | About |
 | `#experience` | Experience |
-| `#projects` | Projects |
 | `#skills` | Skills |
-| `#certifications` | Certifications |
-| `#education` | Education |
+| `#projects` | Projects |
+| `#credentials` | Credentials (Certifications & Education) |
 | `#contact` | Contact |
 
-Old `/certification` and `#certification` links resolve to `#certifications`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
+Old `/certification`, `/certifications`, `/education`, and matching fragment links resolve to `#credentials`. Legacy section routes preserve query strings when normalized. Deep links wait for font layout.
 
 Experience uses month/year dates. On narrow screens, expanded dates sit under role titles and date toggles are at least 44 CSS pixels tall. Company dates stay on the right when they fit and wrap below the name when text is enlarged.
 
 ### Search and sharing
 
-`index.html` provides the title, description, canonical URL, social cards, Person JSON-LD and a no-JavaScript introduction. Keep them aligned with `src/data/profile.ts` and `src/data/experience.ts`. The shared MR² preview is a 1200 × 630 PNG. `src/seo.test.ts` checks the source metadata and image dimensions; `tests/browser/production.spec.ts` checks the built document with and without JavaScript.
+`index.html` provides the title, description, canonical URL, social cards, Person JSON-LD and a no-JavaScript introduction. Keep them aligned with `src/data/profile.ts` and `src/data/experience.ts`. The shared MR preview is a 1200 × 630 PNG. `src/seo.test.ts` checks the source metadata and image dimensions; `tests/browser/production.spec.ts` checks the built document with and without JavaScript.
 
 The canonical page is [the portfolio root](https://mallireddy09.github.io/mallireddy09/). `public/sitemap.xml` lists it once. Section fragments, the fallback and the résumé viewer are not separate sitemap entries. After publication, submit [the sitemap](https://mallireddy09.github.io/mallireddy09/sitemap.xml) directly in Search Console. Crawlers look for `/robots.txt` at the domain root; this project can publish only `/mallireddy09/robots.txt`.
 
@@ -108,7 +106,7 @@ The canonical page is [the portfolio root](https://mallireddy09.github.io/mallir
 | `src/data/pipeline.ts` | Pipeline definitions and examples |
 | `src/Pages/`, `src/Components/`, `src/styles/` | Section views, interactive previews, layouts, and styling |
 | `src/property.test.tsx`, `docs/invariants-and-proofs.md` | Generative property tests for historical bug fixes and formal invariant proofs |
-| `public/brand-mr-squared.svg`, `public/*mr2*` | Shared MR² artwork, favicons, and app icons |
+| `public/favicon-mr.svg`, `public/*-mr*` | Shared MR monogram artwork, favicons, and app icons |
 
 React components and tests use `.tsx`; data, helpers, hooks, and styles use `.ts`. `tsconfig.json` enables strict checking, and `src/types/portfolio.ts` holds shared content and theme types.
 
@@ -116,7 +114,7 @@ To update the resume, compile your LaTeX source and replace `src/data/Mallikarju
 
 After changing the portrait, finance avatar, GITAM logo, certificate artwork or SpaceX images, run `node scripts/generate-image-previews.mjs`. It regenerates the WebP variants; existing public artwork URLs and full certificate links remain available.
 
-`public/fonts/` contains the Latin regular WOFF2 subsets from `@fontsource/nunito` 5.3.1 and `@fontsource/source-code-pro` 5.3.2 with their SIL OFL notices. Keep the licenses with the fonts. Only Nunito is preloaded. Source Code Pro loads when a code example needs it.
+`public/fonts/` contains Latin WOFF2 subsets from `@fontsource/nunito` 5.3.1 (400, 500, 600, 700) and `@fontsource/source-code-pro` 5.3.2 (400, 500, 600) with their SIL OFL notices. Keep the licenses with the fonts. Only Nunito 400 and 700 are preloaded. Source Code Pro loads when a code example needs it.
 
 ### Interactive previews
 
@@ -126,7 +124,7 @@ The finance and rocket previews use simulated demo data; they do not connect to 
 - The phone’s “Total balance” and the monthly snapshot’s main amount show the sum of the visible bills. Income and saved amount are separate; saved equals income minus bills. For Activity, `$880 + $230 + $415 = $1,525`.
 - The 3D pie keeps a fixed orientation. Its slices and labels match the visible rows, and rounded percentages total 100%. The finance SVG recalculates only when the tab changes.
 - Rocket position, altitude, vertical speed, exhaust, and smoke share one timeline. Altitude and speed reach zero at touchdown.
-- Project playback pauses off screen and in hidden browser tabs. Reduced motion shows static previews; the hero scroll cue also stops animating.
+- Project playback pauses off screen and in hidden browser tabs. Reduced motion shows static previews. Cards narrower than 34rem keep the spending breakdown and omit the phone illustration.
 - Pipeline hover previews leave navigation clear. Clicking or tapping a stage opens a modal that locks background scrolling while allowing its own content to scroll.
 
 Artwork details and prompts are in [live project previews](docs/artwork/live-project-previews.md), [company scenes](docs/artwork/company-scenes.md), and the [profile prompt](docs/artwork/profile-3d.prompt.txt).
@@ -158,23 +156,23 @@ Vite builds from the root `index.html` into `build/`. TypeScript uses `moduleRes
 
 The React/router chunk can stay cached across content edits. The optional background loads separately, with its particle plugins grouped to avoid chained requests on navigation. PDF.js and its worker load only in the résumé viewer. The development and preview servers bind to loopback by default. Do not expose them as production servers. Only the contents of `build/` belong on the public host.
 
-`npm run typecheck` also checks for unused local declarations and parameters. Before deleting assets, check application imports, CSS, HTML metadata, and manifest references: the MR² share image and app icons are used outside React components.
+`npm run typecheck` also checks for unused local declarations and parameters. Before deleting assets, check application imports, CSS, HTML metadata, and manifest references: the MR share image and app icons are used outside React components.
 
 ### Reusing existing code
 
 - Use `src/helper/navigation.ts` for section scrolling; sidebar links, home buttons, and deep links share this implementation.
 - Use `ExternalLink` for links that open in a new tab and `ProfileLinkPreview` for hero social/resume previews.
 - Use `Title` for standard animated section headings. `OrganizationTimeline` renders Experience and Education, and `CertificationsSection` renders the certification cards.
-- Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout`, glass surfaces, and gradient text, and `src/styles/media.ts` for the desktop/drawer breakpoint.
-- Reuse `PrimaryButton` for outline CTAs; its resume action opens the local `/resume/` page.
+- Reuse `src/styles/shared.ts` for `MainLayout`, `InnerLayout` and `panelSurface`, `src/styles/GlobalStyle.ts` for theme tokens, and `src/styles/media.ts` for the desktop/drawer breakpoint.
+- Reuse `PrimaryButton` for solid primary actions; its resume action opens the local `/resume/` page.
 - Use `publicAsset()` from `src/helper/publicAsset.ts` for public image URLs, including SVG images and CSS backgrounds, so they work under the deployment base path.
 - The 3D artwork in `public/images/3d/` uses compressed WebP/JPEG images and transparent PNG cutouts where needed. Keep small icons at roughly 2–3 times their CSS dimensions; reserve larger assets for project illustrations. Timeline company logos load lazily.
 - Scroll reveals respect reduced motion and reveal focused content immediately. Pipeline typing remains separate from these entrance effects.
-- Each skill appears once in `src/data/skills.ts`; AWS IAM and GCP IAM retain their distinct documentation links. Linux belongs in DevOps, transformation tools in orchestration, and monitoring tools in observability.
+- Each skill appears once in `src/data/skills.ts`. Linux belongs in DevOps, transformation tools in orchestration, and monitoring tools in observability.
 
 ## Contact
 
-- Email: [mallireddy0912@gmail.com](mailto:mallireddy0912@gmail.com)
+- Email: [mallireddy0612@gmail.com](mailto:mallireddy0612@gmail.com)
 - LinkedIn: [mallireddy09](https://www.linkedin.com/in/mallireddy09/)
 - X: [@mallireddy09](https://x.com/mallireddy09)
 
@@ -195,6 +193,6 @@ The source repository's `PAGES_DEPLOY_KEY` Actions secret contains a deploy key 
 - `.npmrc` disables dependency lifecycle scripts. Keep this policy enabled for installs and CI; review any future exception before running it.
 - CI fails on any reported dependency vulnerability. Dependabot checks npm dependencies and pinned GitHub Actions weekly.
 - All workflow actions are pinned to commit SHAs. Checkout credentials are not persisted; the deployment key is available only in the separate publishing job, which runs no application or dependency scripts.
-- Production HTML includes a Content Security Policy: scripts are restricted to the site and the exact JSON-LD hash, objects and form posts are blocked, and external image/font origins are allowlisted. Inline styles remain allowed for MUI/styled-components. Development HTML omits this production policy for Vite's development runtime.
+- Production HTML includes a Content Security Policy: scripts are restricted to the site and the exact JSON-LD hash, objects and form posts are blocked, and external image/font origins are allowlisted. Inline styles remain allowed for styled-components. Development HTML omits this production policy for Vite's development runtime.
 - `.env*` and private-key files are ignored, except `.env.example`. Never put secrets into `VITE_*` variables: those are public client-side values.
 - GitHub Pages enforces HTTPS and supplies HSTS. It does not provide configurable HTTP response headers. CSP `frame-ancestors`, `X-Content-Type-Options`, and `Permissions-Policy` require a host or reverse proxy supporting custom response headers; putting them in a meta tag or a `_headers` file does not configure GitHub Pages.

@@ -38,7 +38,10 @@ test("particle registration loads links and repulsion after their interactivity 
 test("resize, theme and reduced motion update the same background without leaking listeners", () => {
   const { rerender, unmount } = render(<Particle theme="dark-theme" />);
   const options = () => particles.mock.lastCall?.[0].options;
-  expect(options()).toMatchObject({ fpsLimit: 45, particles: { move: { enable: true }, links: { enable: true } } });
+  expect(options()).toMatchObject({
+    fpsLimit: 45, fullScreen: { enable: false },
+    particles: { move: { enable: true }, links: { enable: true }, number: { value: 50, density: { enable: true, width: 1200, height: 1000 } } },
+  });
   mobile.matches = true;
   act(() => mobile.addEventListener.mock.calls[0][1]());
   expect(options()).toMatchObject({ fpsLimit: 30, particles: { links: { distance: 110 } } });

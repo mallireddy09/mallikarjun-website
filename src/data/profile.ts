@@ -13,26 +13,68 @@ export const companies = {
 
 export const PROFILE = {
   name: "Mallikarjun Reddy",
-  email: "mallireddy0912@gmail.com",
+  email: "mallireddy0612@gmail.com",
   github: "https://github.com/mallireddy09",
   linkedin: "https://www.linkedin.com/in/mallireddy09/",
   twitter: "https://x.com/mallireddy09",
   resume: "/resume/",
 };
 
-export const HERO_ROLES = ["A Data Engineer", "An AI/ML Engineer", "A Cloud Platform Engineer"];
-export const HERO_SUMMARY = "Data & AI Engineer architecting scalable data pipelines, streaming architectures, and multi-cloud platforms across GCP, AWS, and Azure.";
+export const RESUME_ICON = publicAsset("/images/3d/resume-clear-3d.webp");
+
+export const SOCIAL_LINKS = [
+  { key: "github", href: PROFILE.github, label: "GitHub", image: publicAsset("/images/3d/github-clear-3d.webp"), className: "icon i-github", preview: { kind: "github" as const, handle: "mallireddy09" } },
+  { key: "linkedin", href: PROFILE.linkedin, label: "LinkedIn", image: publicAsset("/images/3d/linkedin-brand-3d.webp"), className: "icon i-linkedin", preview: { kind: "linkedin" as const, handle: "mallireddy09" } },
+  { key: "twitter", href: PROFILE.twitter, label: "X (Twitter)", image: publicAsset("/images/3d/x-brand-3d.webp"), className: "icon", preview: { kind: "x" as const, handle: "@MalliReddy09" } },
+] as const;
+
+export const HERO_ROLE = "Data & AI Engineer";
+export const HERO_SUMMARY = "I build streaming pipelines for analytics and machine learning at NVIDIA.";
 export const PAST_IMPACT = [companies.nvidia, companies.microsoft, companies.homeDepot, companies.uber];
 
-export const ABOUT_PARAGRAPHS = [
-  "I design and optimize high-throughput data infrastructure that makes complex data reliable and useful. My work combines distributed processing with Spark/PySpark, scalable ingestion, and resilient multi-cloud architectures across AWS, GCP, and Azure to support analytics and intelligent systems.",
-  "At NVIDIA, I work on the Data & Observability Platform. Prior consulting work at Microsoft and The Home Depot, along with Uber engagements via Nineleaps, informs my approach to performance, data quality, and dependable platforms in demanding production environments.",
-  "I hold an M.S. in Data Science from the University at Buffalo. That foundation connects my infrastructure work with statistical thinking, machine learning, and the insights that well-designed data platforms make possible.",
-];
+export const ABOUT_HEADING = "Building data infrastructure that runs without drama";
+export const ABOUT_SUBTITLE = "High-scale streaming and ML-ready data platforms";
 
-export const ENGINEERING_PRINCIPLES = [
-  { title: "Trust Before Throughput", text: "Fast data means little if people can’t trust it." },
-  { title: "Design for the Bad Day", text: "Retries, failures, and unexpected inputs belong in the design, not the postmortem." },
-  { title: "Make the Invisible Visible", text: "A system should tell you what happened, where, and why." },
-  { title: "Keep Complexity Behind the Interface", text: "The infrastructure can be sophisticated. Using it shouldn’t have to be." },
+export const ABOUT_LEAD = [
+  { text: "I design and optimize ", accent: false },
+  { text: "high-throughput systems", accent: true },
+  { text: " that turn chaotic distributed data into ", accent: false },
+  { text: "trusted, production-ready infrastructure.", accent: true },
+] as const;
+
+export const ABOUT_PARAGRAPHS = [
+  "I focus on self-healing stream processing, platform observability, and the unglamorous engineering discipline that keeps pipelines predictable when things go wrong.",
+] as const;
+
+export const ABOUT_CTA = { label: "View my work", href: "#projects" } as const;
+
+export type EngineeringPrincipleIcon = "shield" | "resilience" | "pulse" | "interface";
+
+export const ENGINEERING_PRINCIPLES_HEADING = "The engineer behind the pipelines";
+
+export const ENGINEERING_PRINCIPLES: readonly {
+  icon: EngineeringPrincipleIcon;
+  title: string;
+  text: string;
+}[] = [
+  {
+    icon: "shield",
+    title: "Trust before throughput",
+    text: "Fast data means little if people can’t trust it.",
+  },
+  {
+    icon: "resilience",
+    title: "Design for the bad day",
+    text: "Retries and failures belong in the design, not the postmortem.",
+  },
+  {
+    icon: "pulse",
+    title: "Make the invisible visible",
+    text: "A system should tell you what happened, where, and why.",
+  },
+  {
+    icon: "interface",
+    title: "Keep complexity behind the interface",
+    text: "Using the platform shouldn’t be hard.",
+  },
 ];

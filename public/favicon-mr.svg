@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">MR — Mallikarjun Reddy</title>
+  <defs>
+    <radialGradient id="mr-bg-glow" cx="52%" cy="48%" r="48%">
+      <stop offset="0%" stop-color="#193d68" stop-opacity="0.55" />
+      <stop offset="62%" stop-color="#0b1529" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#090b17" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="mr-fill" x1="38%" y1="10%" x2="62%" y2="92%">
+      <stop offset="0%" stop-color="#52d2ff" />
+      <stop offset="42%" stop-color="#3ca7f7" />
+      <stop offset="100%" stop-color="#2b67ee" />
+    </linearGradient>
+    <linearGradient id="mr-bevel" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#a8ecff" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#55beff" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#12317d" stop-opacity="0.45" />
+    </linearGradient>
+    <filter id="mr-aura" x="-22%" y="-22%" width="144%" height="144%">
+      <feGaussianBlur stdDeviation="11" result="blur" />
+      <feColorMatrix in="blur" type="matrix" values="0 0 0 0 0.22  0 0 0 0 0.68  0 0 0 0 0.99  0 0 0 0.48 0" result="glow" />
+      <feMerge>
+        <feMergeNode in="glow" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="108" fill="#090b17" />
+  <rect width="512" height="512" rx="108" fill="url(#mr-bg-glow)" />
+  <g filter="url(#mr-aura)">
+    <path
+      d="M52 103 H105.1 L216.4 226.8 L344.5 86 H428 L213.8 321.2 L116.9 219.2 V425.7 H52 Z"
+      fill="url(#mr-fill)"
+      stroke="url(#mr-bevel)"
+      stroke-width="3.5"
+      stroke-linejoin="miter"
+      stroke-miterlimit="6"
+    />
+    <path
+      d="M431.3 142.5 C453 163 460 186 460 209.1 C460 256 432 299 383.3 327.1 L456.6 425.7 H379.1 L284.6 301 L306.6 276.5 H352 C389 276.5 402 227 387.5 186.3 Z"
+      fill="url(#mr-fill)"
+      stroke="url(#mr-bevel)"
+      stroke-width="3.5"
+      stroke-linejoin="miter"
+      stroke-miterlimit="6"
+    />
+  </g>
+</svg>

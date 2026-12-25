@@ -1,11 +1,9 @@
 import { render, screen } from "@testing-library/react";
 import Title from "./Title";
 
-test("decorative title text is excluded from the heading's accessible name", () => {
-  render(<Title title="Skills" span="skills" />);
+test("section title renders a clean level-2 heading without decorative underlay", () => {
+  render(<Title title="Skills" />);
   const heading = screen.getByRole("heading", { level: 2, name: "Skills" });
   expect(heading).toHaveTextContent(/^Skills$/);
-  const decoration = heading.querySelector('[aria-hidden="true"]');
-  expect(decoration).toBeVisible();
-  expect(decoration).toHaveAttribute("data-underlay", "skills");
+  expect(heading.querySelector('[aria-hidden="true"]')).toBeNull();
 });

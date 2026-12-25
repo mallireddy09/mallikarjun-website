@@ -41,6 +41,31 @@ test("finance reuses prepared tabs and skips flight calculations during playback
   expect(calculate).not.toHaveBeenCalled();
 });
 
+test.each([0, 1, 2])("readable amounts match the phone and pie on tab %i", tab => {
+  playback.time = tab * demo.PHONE_SCREEN_DURATION;
+  const { container } = render(<ProjectPreview kind="finance" />);
+  const totals = container.querySelector(".finance-summary")!;
+  const frame = demo.moneyFrame(playback.time);
+  const number = (node: Element) => Number(node.textContent?.replace(/\D/g, ""));
+  expect(number(totals.querySelector(".metric-income")!)).toBe(frame.income);
+  expect(number(totals.querySelector(".metric-spent")!)).toBe(frame.spent);
+  expect(number(totals.querySelector(".metric-saved")!)).toBe(frame.saved);
+  expect(totals).toHaveTextContent(demo.PHONE_DEMO_TABS[tab]);
+  expect(Array.from(totals.querySelectorAll(".expense-name"), node => node.textContent)).toEqual(frame.pie.map(slice => slice.name));
+  expect(Array.from(totals.querySelectorAll(".expense-amount"), number)).toEqual(frame.pie.map(slice => slice.amount));
+  expect(totals.querySelector(".spending-pie")).toHaveAttribute("data-mix", frame.pie.map(slice => slice.amount).join(","));
+});
+
+test("flight readout stays separate from the moving artwork and includes signed speed", () => {
+  playback.time = 9500;
+  const { container } = render(<ProjectPreview kind="rocket" image="/pad.webp" />);
+  const metrics = container.querySelector<HTMLElement>(".flight-metrics")!;
+  expect(container.querySelector(".flight-stage")).not.toContainElement(metrics);
+  expect(metrics).toHaveTextContent("Returning to pad");
+  expect(metrics.querySelector(".flight-altitude")).toHaveTextContent(/\d m$/);
+  expect(metrics.querySelector(".flight-speed")).toHaveTextContent(/^-\d+ m\/s$/);
+});
+
 test.each([".flight-backdrop", ".rocket-cutout"])("rocket waits for both images when %s loads first", first => {
   const { container } = render(<ProjectPreview kind="rocket" image="/pad.webp" />);
   const preview = container.querySelector(".project-preview");

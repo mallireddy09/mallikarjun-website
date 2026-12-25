@@ -16,8 +16,8 @@ test("the first keyboard stop bypasses navigation and the focus ring survives pr
   await expect(filter).toHaveAttribute("aria-pressed", "true");
   await expect(filter).toHaveCSS("outline-style", "solid");
   await expect(filter).toBeInViewport();
-  const decoration = page.locator("#projects h2 [aria-hidden=true]");
-  expect(await decoration.evaluate(node => getComputedStyle(node, "::before").content)).toBe('"projects"');
+  await expect(page.locator("#projects h2")).toHaveText("Projects");
+  await expect(page.locator("#projects h2 [aria-hidden=true]")).toHaveCount(0);
 });
 
 test("all drawer stops remain visible and inside the dialog on a short screen", async ({ page }) => {
@@ -29,9 +29,9 @@ test("all drawer stops remain visible and inside the dialog on a short screen", 
   const drawer = page.getByRole("dialog", { name: "Site navigation" });
   await expect(drawer).toHaveAttribute("aria-modal", "true");
   await expect(page.locator("main")).toHaveAttribute("inert", "");
-  const stops = drawer.locator('a[href], input:visible, .site-controls button');
+  const stops = drawer.locator('a[href], .site-controls button');
   const count = await stops.count();
-  expect(count).toBeGreaterThanOrEqual(11);
+  expect(count).toBeGreaterThanOrEqual(9);
   for (let i = 0; i < count; i++) {
     await expect(stops.nth(i)).toBeFocused();
     await expect(stops.nth(i)).toBeInViewport();
@@ -45,15 +45,17 @@ test("all drawer stops remain visible and inside the dialog on a short screen", 
   await expect(page.locator("main")).not.toHaveAttribute("inert", "");
 });
 
-test("the site motion control pauses continuous content independently of the OS", async ({ page }) => {
+test("OS reduced motion pauses continuous content without rendering a Reduce motion checkbox", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("./");
-  await expect(page.locator("#site-sidebar")).toBeAttached();
+  await expect(page.locator("#site-nav")).toBeAttached();
   const opener = page.getByRole("button", { name: "Open menu", exact: true });
   const overlay = await opener.isVisible();
   if (overlay) await opener.click();
-  const pause = page.getByRole("checkbox", { name: "Reduce motion" });
-  await pause.check();
+  await expect(page.getByRole("checkbox", { name: "Reduce motion" })).toHaveCount(0);
+  if (overlay) await page.keyboard.press("Escape");
+  await expect(page.locator(".data-pulse").first()).toBeVisible();
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await expect(page.locator(".typed-cursor")).toHaveCount(0);
   await expect(page.locator(".data-pulse").first()).toBeHidden();
   await expect(page.locator(".flow-packet")).toHaveCSS("animation-name", "none");
@@ -62,13 +64,8 @@ test("the site motion control pauses continuous content independently of the OS"
     await expect(page.locator(".uber-car")).toHaveCSS("animation-name", "none");
     await page.mouse.move(0, 0);
   }
-  await pause.uncheck();
-  await expect(page.locator(".typed-cursor")).toHaveCount(1);
-  await pause.focus();
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await expect(pause).toHaveCount(0);
-  if (overlay) await expect(page.getByRole("button", { name: "Close menu", exact: true })).toBeFocused();
-  await expect(page.locator(".typed-cursor")).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await expect(page.locator(".data-pulse").first()).toBeVisible();
 });
 
 test("a tall example has a keyboard scroll target, and Escape returns focus", async ({ page }) => {
